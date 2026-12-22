@@ -85,17 +85,23 @@ V.inicio=()=>{
   const sims=S.tests.filter(x=>x.tipo==='sim');
   const left=S.cfg.fecha?Math.round((new Date(S.cfg.fecha+'T12:00')-new Date(iso()+'T12:00'))/864e5):null;
   const ev=upcoming()[0],rest=S.cfg.rest.includes(new Date().getDay());
-  const chk=(done,label,attr)=>`<button class="row" ${attr} style="background:none;border:0;padding:6px 0;color:inherit;font-weight:700"><span aria-label="${done?'hecho':'pendiente'}" style="width:20px;height:20px;border-radius:10px;border:2px solid #1a1405;display:flex;align-items:center;justify-content:center;flex:none;font-size:12px">${done?'✓':''}</span><span class="grow">${label}</span></button>`;
-  return `<div class="hero"><div class="top"><div class="brand"><img src="icons/icono-192.png" alt=""><span>MaRiaD<em>oP</em></span></div>
-    <button class="icon" data-go="plan" aria-label="Agenda">${ic('cal',24)}</button><button class="icon" data-go="ajustes" aria-label="Ajustes">${ic('gear',24)}</button></div>
-    <h1>¡Hola${S.cfg.nombre?', '+esc(S.cfg.nombre):''}!</h1><div>Hoy estás un paso más cerca de tu plaza</div>
-    <button class="card row" data-go="ajustes" style="width:auto;align-self:flex-start;padding:10px 16px">${ic('cal',28,'#f3c566')}<span>${left===null?'<b>Pon la fecha del examen</b>':left<0?'<b>El examen ya pasó</b>':left===0?'<b>¡El examen es hoy!</b>':`<b style="font-size:22px;color:var(--gold)">${left}</b> ${left===1?'día':'días'} para el examen`}</span></button></div>
+  const week=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-((x.getDay()+6)%7)+i);const k=iso(x);return{l:'LMXJVSD'[i],on:active(k),hoy:k===iso(),rest:S.cfg.rest.includes(x.getDay())}});
+  const done=[d.study,d.test,d.sup].filter(Boolean).length;
+  const hora=new Date().getHours(),saludo=hora<6?'Buenas noches':hora<14?'Buenos días':hora<21?'Buenas tardes':'Buenas noches';
+  const stat=(i,col,v,l)=>`<div class="card stat" style="--c:${col}"><span class="chip">${ic(i,20,col)}</span><b>${v}</b><span class="mut">${l}</span></div>`;
+  const quick=(cls,i,t,s,attr)=>`<button class="quick ${cls}" ${attr}>${ic(i,28,'#fff')}<b>${t}</b><span>${s}</span></button>`;
+  return `<div class="hero"><div class="top"><div class="brand"><img src="icons/icono-512.png" alt=""><span>MaRiaD<em>oP</em></span></div>
+    <button class="icon" data-go="plan" aria-label="Agenda">${ic('cal',23)}</button><button class="icon" data-go="ajustes" aria-label="Ajustes">${ic('gear',23)}</button></div>
+    <div class="hello"><span>${saludo}</span><h1>${S.cfg.nombre?esc(S.cfg.nombre):'¡A por tu plaza!'}</h1></div></div>
+  <button class="count" data-go="ajustes">${left===null?`<span class="big">${ic('cal',34,'#1a1405')}</span><span class="grow"><b>Pon la fecha del examen</b><span>Para ver la cuenta atrás</span></span>`:left<0?`<span class="grow"><b>El examen ya pasó</b><span>Pon la siguiente fecha</span></span>`:`<span class="big">${left||'¡Hoy!'}</span><span class="grow"><b>${left===0?'Es el examen':left===1?'día para el examen':'días para el examen'}</b><span>${conv().n} · ${fdate(S.cfg.fecha)}</span></span>`}<span aria-hidden="true">›</span></button>
+  ${rest&&!done?'<div class="card">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
+  <div class="card mission"><div class="top"><div class="grow"><span class="sec">Mi misión de hoy</span><b style="font-size:17px">Tema ${t.n} · ${esc(t.t)}</b></div><div class="mini" style="background:conic-gradient(var(--gold) ${done/3*100}%,#22345c 0)"><span>${done}/3</span></div></div>
+    ${[[d.study,'book','#4da3ff','Estudiar el tema',`data-go="tema/${t.n}"`],[d.test,'test','#35d49a',`Test de ${nQ()} preguntas`,`data-act="test" data-t="${t.n}" data-day="1"`],[d.sup,'pen','#b18cff','Un supuesto corto',`data-go="supuesto/${t.n}"`]].map(([ok,i,col,l,attr])=>`<button class="task${ok?' done':''}" ${attr}><span class="chip" style="--c:${col}">${ic(i,20,col)}</span><span class="grow">${l}</span><span class="tick" aria-label="${ok?'hecho':'pendiente'}">${ok?'✓':'›'}</span></button>`).join('')}</div>
+  <div class="grid">${quick('q1','bolt','Test rápido','10 preguntas','data-act="quick"')}${quick('q2','clock','Simulacro',conv().sim+' preguntas','data-act="sim"')}${quick('q3','book','Temario',p.total+' temas','data-go="temario"')}${quick('q4','redo','Mis fallos',failed().length+' por repasar','data-act="fails"')}</div>
   <div class="card row"><div class="ring" style="background:conic-gradient(var(--gr) ${pct}%,#1d2c4f 0)"><span>${pct}%</span></div><div class="grow"><b>Temario completado</b><span class="mut">${p.done} de ${p.total} temas · ${conv().n}</span></div></div>
-  <div class="stats"><div class="card"><b>${sec<3600?Math.round(sec/60)+' min':num(sec/3600)+' h'}</b><span class="mut">estudio</span></div><div class="card"><b>${q?Math.round(ok/q*100)+'%':'–'}</b><span class="mut">aciertos</span></div><div class="card"><b>${streak()}</b><span class="mut">racha</span></div><div class="card"><b>${sims.length?num(sims.at(-1).nota):'–'}</b><span class="mut">nota</span></div></div>
-  ${rest&&!(d.study||d.test||d.sup)?'<div class="card">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
-  <div class="card gold col" style="gap:2px"><b style="font-size:16px">Mi misión de hoy · tema ${t.n}</b><span class="mut">${esc(t.t)}</span>
-    ${chk(d.study,'Estudiar el tema',`data-go="tema/${t.n}"`)}${chk(d.test,`Test de ${nQ()} preguntas`,`data-act="test" data-t="${t.n}" data-day="1"`)}${chk(d.sup,'Un supuesto corto',`data-go="supuesto/${t.n}"`)}</div>
-  ${row({attr:'data-go="plan"',left:ic('cal',26,'#4da3ff'),t:ev?'Siguiente: '+esc(ev.t):'No hay nada apuntado',s:ev?fdate(ev.d)+(ev.h?' · '+ev.h:''):'Toca para anotar en tu agenda'})}`;
+  <div class="card"><div class="top"><b class="grow">Mi semana</b><span style="color:var(--or);font-weight:800">${streak()} de racha</span></div><div class="week">${week.map(w=>`<span><i class="${w.on?'on':''}${w.hoy?' hoy':''}">${w.on?'✓':w.rest?'–':''}</i>${w.l}</span>`).join('')}</div></div>
+  <div class="stats s3">${stat('clock','#ff9f43',sec<3600?Math.round(sec/60)+' min':num(sec/3600)+' h','estudio')}${stat('test','#35d49a',q?Math.round(ok/q*100)+'%':'–','aciertos')}${stat('chart','#4da3ff',sims.length?num(sims.at(-1).nota):'–','nota simulacro')}</div>
+  ${row({attr:'data-go="plan"',left:ic('cal',28,'#4da3ff'),t:ev?'Siguiente: '+esc(ev.t):'No hay nada apuntado',s:ev?fdate(ev.d)+(ev.h?' · '+ev.h:''):'Toca para anotar en tu agenda'})}`;
 };
 
 /* ---------- temario ---------- */
