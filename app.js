@@ -4,7 +4,7 @@ let db;
 const openDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('mariadop',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('pdf')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const tx=(store,mode,fn)=>new Promise((ok,ko)=>{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)});
 const DEF={v:1,cfg:{nombre:'',conv:'orihuela',fecha:'',pen:3,min:60,rest:[0],letra:0},studied:{},qs:{},log:{},tests:[],events:[],answers:{},day:null,docs:[]};
-let S=structuredClone(DEF),T=[];
+let S=structuredClone(DEF),T=[],O={mun:[],q:[]};
 const save=()=>tx('kv','readwrite',s=>s.put(S,'state')).catch(()=>toast('No se ha podido guardar en el iPhone'));
 
 /* ---------- utilidades ---------- */
@@ -59,7 +59,7 @@ const upcoming=()=>{const k=iso(),ev=S.events.filter(e=>e.d>=k);if(S.cfg.fecha>=
 
 /* ---------- navegación ---------- */
 const TABS=[['inicio','Inicio','home'],['temario','Temario','book'],['tests','Tests','test'],['plan','Plan','cal'],['progreso','Progreso','chart']];
-let quiz=null,timer=null,calM=null,calSel=null,studyFrom=null;
+let temaTab='resumen',temaN=null,quiz=null,timer=null,calM=null,calSel=null,studyFrom=null;
 const go=h=>{location.hash=h};
 const head=(t,back,right='')=>`<div class="top">${back?`<button class="icon" data-go="${back}" aria-label="Volver">←</button>`:''}<h1>${t}</h1>${right}</div>`;
 const row=(o)=>`<button class="card row" ${o.attr}>${o.left||''}<span class="grow"><b>${o.t}</b>${o.s?`<span class="mut">${o.s}</span>`:''}${o.extra||''}</span><span class="mut" aria-hidden="true">›</span></button>`;
@@ -69,14 +69,27 @@ function render(keep){
   flushStudy();clearInterval(timer);
   const y=scrollY;
   const view=V[v]||V.inicio;
+  closeArt();
+  const open=keep?[...document.querySelectorAll('details.art')].map(d=>d.open):[];
   $('#app').innerHTML=view(a);
-  const sec={tema:'temario',supuesto:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',leyes:'temario',otros:'temario'}[v]||v;
+  linkView(v,a);
+  document.querySelectorAll('details.art').forEach((d,i)=>{if(open[i])d.open=true});
+  const sec={tema:'temario',supuesto:'tests',muni:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',leyes:'temario',otros:'temario'}[v]||v;
   $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-go="${k}" class="${k===sec?'on':''}"${k===sec?' aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join('');
   if(v==='tema')studyFrom=Date.now();
   if(v==='quiz')tick();
   scrollTo(0,keep?y:0);
 }
 const V={};
+/* los artículos solo se enlazan en preguntas ya contestadas, para no dar la respuesta */
+function linkView(v,a){
+  const app=$('#app');
+  if(v==='tema'||v==='supuesto')linkRefs(app,+a);
+  else if(v==='quiz'&&quiz){
+    if(quiz.done)app.querySelectorAll('.card[data-t]').forEach(c=>linkRefs(c,+c.dataset.t));
+    else{const x=quiz.list[quiz.i];if(!tipoSim(quiz)&&x.a!==null)app.querySelectorAll('.card:not(.opt)').forEach(c=>linkRefs(c,x.t))}
+  }
+}
 
 /* ---------- inicio ---------- */
 V.inicio=()=>{
@@ -118,9 +131,15 @@ const docList=n=>{const l=S.docs.filter(d=>d.tema===n);if(!l.length)return `<div
   return l.slice().sort((a,b)=>order.indexOf(a.tipo)-order.indexOf(b.tipo)).map(d=>row({attr:`data-pdf="${esc(d.archivo)}"`,left:ic('doc',26,'#4da3ff'),t:esc(d.titulo),s:d.tipo})).join('')};
 V.tema=n=>{
   const t=topic(n);if(!t)return V.temario();
+  if(temaN!==t.n){temaN=t.n;temaTab='resumen'}
+  const full=temaTab==='completo',tp=Z.topics[t.n]||{full:[]};
+  const sum=t.th.map(x=>{const k=/^Ampliación.*Defensor/.test(x.t)?'dp':lawBefore(x.t);return `<div${k&&k!=='?'?` data-law="${k}"`:''}>`+(t.th.length>1?`<h2>${esc(x.t)}</h2>`:'')+md(x.md)+'</div>'}).join('');
   return head('Tema '+t.n,'temario')+`<h2>${esc(t.t)}</h2>`+
   `<div class="grid"><button class="btn gold" data-act="test" data-t="${t.n}">Hacer test</button><button class="btn line" data-go="supuesto/${t.n}">Supuesto</button></div>`+
-  `<div class="card">${t.th.map(x=>(t.th.length>1?`<h2>${esc(x.t)}</h2>`:'')+md(x.md)).join('')}</div>`+
+  `<div class="seg tabs" role="group" aria-label="Versión del tema">${[['resumen','Resumen'],['completo','Tema completo']].map(([k,l])=>`<button class="${temaTab===k?'on':''}" data-act="temaTab" data-k="${k}" aria-pressed="${temaTab===k}">${l}</button>`).join('')}</div>`+
+  (full?`<div class="mut">${tp.full.length?'Texto literal de la ley. Toca un apartado para abrirlo y los números de artículo en azul para verlos al momento.':''}</div>`+
+    ([14,18,21].includes(t.n)?`<div class="card">${sum}</div>`:'')+(tp.extra?`<div class="card">${md(tp.extra)}</div>`:'')+fullTopic(t.n)
+   :`<div class="card">${sum}</div>`)+
   `<button class="btn ${S.studied[t.n]?'line':'gold'}" data-act="studied" data-t="${t.n}" aria-pressed="${!!S.studied[t.n]}">${S.studied[t.n]?'✓ Estudiado (tocar para desmarcar)':'Marcar como estudiado'}</button>`+
   `<div class="sec">Tus PDF de este tema</div><div class="mut">Son apuntes de academia y pueden ser anteriores a los últimos cambios. Si no coinciden, manda el BOE.</div>`+docList(t.n);
 };
@@ -129,20 +148,40 @@ const LAWS=[['Constitución Española','BOE-A-1978-31229'],['Ley 39/2015, Proced
 V.leyes=()=>head('Legislación','temario')+'<div class="mut">Texto oficial en el BOE. Necesita conexión.</div>'+LAWS.map(([t,id])=>`<a class="card row" style="text-decoration:none;color:var(--ink)" target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=${id}">${ic('book',26,'#4da3ff')}<span class="grow"><b>${t}</b></span>↗</a>`).join('');
 
 /* ---------- tests ---------- */
-V.tests=()=>{
-  const c=conv(),fails=failed().length;
-  const tile=(i,col,t,s,attr)=>`<button class="card tile" ${attr}>${ic(i,30,col)}<b>${t}</b><span class="mut">${s}</span></button>`;
-  return head('Tests')+`<div class="grid">${tile('shuffle','#b18cff','Aleatorio',nQ()+' de todo el temario','data-act="random"')}${tile('clock','#f3c566','Simulacro',c.sim+' preguntas · '+c.min+' min','data-act="sim"')}${tile('bolt','#ff9f43','Test rápido','10 preguntas','data-act="quick"')}${tile('redo','#ff6b6b','Mis fallos',fails+' por repasar','data-act="fails"')}</div>
-  <div class="sec">Por tema</div>${topics().map(t=>{const a=topicAcc(t.n);return row({attr:`data-act="test" data-t="${t.n}"`,left:`<span class="dot" style="background:var(--bl)">${t.n}</span>`,t:esc(t.t),s:t.q.length+' preguntas'+(a?` · ${a.p}% aciertos`:'')})}).join('')}
-  <div class="sec">Supuestos prácticos</div>${topics().map(t=>row({attr:`data-go="supuesto/${t.n}"`,left:ic('pen',24,'#35d49a'),t:'Tema '+t.n+': '+esc(t.t),s:S.answers[t.n]?'Con tu respuesta guardada':''})).join('')}`;
+let testTab='temas';
+const tile=(i,col,t,s,attr)=>`<button class="card tile" ${attr}>${ic(i,30,col)}<b>${t}</b><span class="mut">${s}</span></button>`;
+const byTopics=()=>`<div class="grid">${tile('shuffle','#b18cff','Aleatorio',nQ()+' de todo el temario','data-act="random"')}${tile('clock','#f3c566','Simulacro',conv().sim+' preguntas · '+conv().min+' min','data-act="sim"')}${tile('bolt','#ff9f43','Test rápido','10 preguntas','data-act="quick"')}${tile('redo','#ff6b6b','Mis fallos',failed().length+' por repasar','data-act="fails"')}</div>
+  <div class="sec">Por tema</div>${topics().map(t=>{const a=topicAcc(t.n);return row({attr:`data-act="test" data-t="${t.n}"`,left:`<span class="dot" style="background:var(--bl)">${t.n}</span>`,t:esc(t.t),s:t.q.length+' preguntas'+(a?` · ${a.p}% aciertos`:'')})}).join('')}`;
+const seen=l=>l.filter(x=>S.qs[x.id]).length;
+const official=()=>{
+  const c=conv(),all=ofPool(),mine=O.mun.indexOf(c.n);
+  return `<div class="mut">Preguntas de exámenes reales de ${O.mun.length} convocatorias. Los tomos no traen plantilla: las respuestas las hemos resuelto nosotros.</div>
+  <div class="grid">${tile('shuffle','#b18cff','Aleatorias',nQ()+' de todos los municipios','data-act="ofRandom"')}${tile('clock','#f3c566','Simulacro',c.sim+' preguntas · '+c.min+' min','data-act="ofSim"')}</div>
+  <div class="sec">Mi examen · ${c.n}</div>`+
+  (mine<0?`<div class="card mut">En los tomos no hay ningún examen de ${c.n}. Usa las aleatorias o el simulacro.</div>`:muniRow(mine))+
+  `<div class="sec">Por municipio</div>`+O.mun.map((m,i)=>i===mine?'':muniRow(i)).join('');
 };
+const muniRow=i=>{const l=ofPool(i);return row({attr:`data-go="muni/${i}"`,left:ic('doc',26,'#f3c566'),t:esc(O.mun[i]),s:l.length+' preguntas · '+seen(l)+' vistas'})};
+const cases=()=>`<div class="mut">Un caso por tema, con solución orientativa.</div>`+topics().map(t=>row({attr:`data-go="supuesto/${t.n}"`,left:ic('pen',24,'#35d49a'),t:'Tema '+t.n+': '+esc(t.t),s:S.answers[t.n]?'Con tu respuesta guardada':''})).join('');
+V.tests=()=>head('Tests')+`<div class="seg tabs" role="group" aria-label="Tipo de test">${[['temas','Por temas'],['oficiales','Exámenes oficiales'],['supuestos','Supuestos prácticos']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${testTab===k?'on':''}" aria-pressed="${testTab===k}">${l}</button>`).join('')}</div>`+
+  ({temas:byTopics,oficiales:official,supuestos:cases}[testTab])();
+V.muni=i=>{
+  const name=O.mun[+i];if(!name)return V.tests();
+  const l=ofPool(+i),n=Math.min(nQ(),l.length);
+  return head(esc(name),'tests')+`<div class="card"><b>${l.length} preguntas de examen</b><div class="mut">${seen(l)} ya vistas</div></div>
+  <button class="btn gold" data-act="muni" data-m="${+i}">Test de ${n} preguntas</button>
+  <button class="btn line" data-act="muni" data-m="${+i}" data-all="1">Todas seguidas, en su orden (${l.length})</button>`;
+};
+const ofPool=m=>O.q.filter(q=>m===undefined||q[1]===m).map(q=>({id:'of:'+q[0],t:q[2],m:O.mun[q[1]],q:q[3],o:q[4],c:q[5],note:q[6]}));
 const pool=ts=>ts.flatMap(t=>t.q.map(q=>({id:t.n+':'+q[0],t:t.n,q:q[1],o:q[2],c:q[3]})));
-const failed=()=>pool(topics()).filter(x=>S.qs[x.id]?.f>0);
+const failed=()=>pool(topics()).concat(ofPool()).filter(x=>S.qs[x.id]?.f>0);
 /* las falladas salen más, las acertadas recientemente menos */
 function pick(list,n){return list.map(x=>{const s=S.qs[x.id];const w=!s?2:s.f>0?4:1/(1+s.o*0.5);return[x,Math.pow(Math.random(),1/w)]}).sort((a,b)=>b[1]-a[1]).slice(0,n).map(a=>a[0])}
+/* opciones como «a y c son correctas» no se pueden desordenar */
+const fixed=o=>o.some(t=>/anterior|son correctas|todas|ningun[ao]|\b[a-d]\)? y [a-d]\b/i.test(t));
 function start(list,tipo,title,extra={}){
   if(!list.length){toast('No tienes fallos pendientes');return}
-  quiz={list:shuffle(list).map(x=>{const ord=shuffle([0,1,2,3]);return{...x,o:ord.map(i=>x.o[i]),c:ord.indexOf(x.c),a:null}}),i:0,tipo,title,t0:Date.now(),done:false,...extra};
+  quiz={list:(extra.keep?list:shuffle(list)).map(x=>{const ord=fixed(x.o)?[0,1,2,3]:shuffle([0,1,2,3]);return{...x,o:ord.map(i=>x.o[i]),c:ord.indexOf(x.c),a:null}}),i:0,tipo,title,t0:Date.now(),done:false,...extra};
   if(location.hash==='#quiz')render();else go('quiz');
 }
 const sim=()=>tipoSim(quiz);
@@ -165,14 +204,14 @@ V.quiz=()=>{
     const r=score(quiz),c=conv(),s=tipoSim(quiz),pts=r.net/quiz.list.length*c.max;
     return head('Resultado','tests')+`<div class="card" style="text-align:center"><div style="font-size:44px;font-weight:800;color:var(--gold)">${num(r.nota,2)}</div><div>sobre 10</div>${s?`<div style="margin-top:8px"><b>${num(pts,2)} de ${c.max} puntos</b> · ${pts>=c.max/2?'<span style="color:var(--gr)">Aprobado</span>':'<span style="color:var(--rd)">No llega al mínimo de '+c.max/2+'</span>'}</div>`:''}<div class="mut" style="margin-top:8px">${r.ok} bien · ${r.ko} mal · ${r.blank} en blanco${S.cfg.pen?` · cada ${S.cfg.pen} mal restan 1`:' · sin penalización'}</div></div>
     <button class="btn gold" data-go="tests">Volver a tests</button><div class="sec">Repaso</div>`+
-    quiz.list.map((x,i)=>`<div class="card"><b>${i+1}. ${mdi(x.q)}</b><div style="color:var(--gr)">✓ ${mdi(x.o[x.c])}</div>${x.a!==x.c?`<div style="color:var(--rd)">${x.a===null?'En blanco':'✗ Marcaste: '+mdi(x.o[x.a])}</div>`:''}</div>`).join('');
+    quiz.list.map((x,i)=>`<div class="card" data-t="${x.t}"><b>${i+1}. ${mdi(x.q)}</b><div style="color:var(--gr)">✓ ${mdi(x.o[x.c])}</div>${x.a!==x.c?`<div style="color:var(--rd)">${x.a===null?'En blanco':'✗ Marcaste: '+mdi(x.o[x.a])}</div>`:''}</div>`).join('');
   }
   const x=quiz.list[quiz.i],s=tipoSim(quiz),show=!s&&x.a!==null,last=quiz.i===quiz.list.length-1;
   return head(`${quiz.i+1} de ${quiz.list.length}`,'tests',s?`<b id="clock" style="color:var(--gold)">${clock().txt}</b>`:'')+
-  `<div class="bar"><i style="width:${(quiz.i+1)/quiz.list.length*100}%;background:var(--gold)"></i></div><div class="mut">${esc(quiz.title)}${quiz.tipo==='tema'?'':' · tema '+x.t}</div>
+  `<div class="bar"><i style="width:${(quiz.i+1)/quiz.list.length*100}%;background:var(--gold)"></i></div><div class="mut">${esc(quiz.title)}${x.m?' · '+esc(x.m):quiz.tipo==='tema'?'':' · tema '+x.t}</div>
   <div class="card" style="font-size:17px;font-weight:700">${mdi(x.q)}</div>`+
   x.o.map((o,i)=>`<button class="card opt ${show?(i===x.c?'ok':i===x.a?'ko':''):i===x.a?'sel':''}" data-act="ans" data-i="${i}" aria-pressed="${i===x.a}"><b>${'ABCD'[i]}</b><span>${mdi(o)}</span></button>`).join('')+
-  (show?`<div class="card">${x.a===x.c?'<b style="color:var(--gr)">Correcta.</b>':`<b style="color:var(--rd)">No.</b> Era la ${'ABCD'[x.c]}.`}</div>`:'')+
+  (show?`<div class="card">${x.a===x.c?'<b style="color:var(--gr)">Correcta.</b>':`<b style="color:var(--rd)">No.</b> Era la ${'ABCD'[x.c]}.`}${x.note?`<div class="mut">${esc(x.note)}</div>`:''}</div>`:'')+
   (s?`<div class="grid"><button class="btn line" data-act="prev"${quiz.i?'':' disabled style="opacity:.4"'}>Anterior</button>${last?'<button class="btn gold" data-act="end">Entregar</button>':'<button class="btn gold" data-act="next">Siguiente</button>'}</div>${last?'':'<button class="btn line" data-act="end">Entregar ya</button>'}`
     :x.a!==null||!last?`<button class="btn gold" data-act="${last?'end':'next'}">${last?'Ver resultado':x.a===null?'Saltar':'Siguiente'}</button>`:'<button class="btn line" data-act="end">Terminar</button>');
 };
@@ -208,7 +247,7 @@ V.progreso=()=>{
   let q=0,sec=0;days.forEach(d=>{q+=S.log[d.k]?.q||0;sec+=S.log[d.k]?.sec||0});
   return head('Mi progreso')+`<div class="card"><b>Preguntas esta semana: ${q}</b><div class="mut">${Math.round(sec/60)} min de estudio</div><div style="display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:10px">${days.map(d=>{const l=S.log[d.k]||{q:0,ok:0};return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;height:100%"><span class="mut">${l.q||''}</span><div style="width:100%;height:${l.q/max*80}px;background:linear-gradient(var(--bl),#1d3f70);border-radius:5px"></div><span class="mut">${d.l}</span></div>`}).join('')}</div></div>
   <div class="sec">Tus puntos débiles</div>${weak.map(x=>row({attr:`data-act="test" data-t="${x.t.n}"`,left:`<span class="dot" style="background:var(--or)">${x.t.n}</span>`,t:esc(x.t.t),s:x.a.p+'% de aciertos',extra:`<span class="bar"><i style="width:${x.a.p}%;background:var(--or)"></i></span>`})).join('')||'<div class="card mut">Cuando hagas algunos tests verás aquí los temas que más te cuestan.</div>'}
-  <div class="sec">Últimos tests</div>${S.tests.slice(-5).reverse().map(x=>`<div class="card row"><span class="grow"><b>${{sim:'Simulacro',tema:'Por tema',aleatorio:'Aleatorio',rapido:'Rápido',fallos:'Fallos'}[x.tipo]}</b><span class="mut">${fdate(x.d)} · ${x.ok} de ${x.n}</span></span><b>${num(x.nota)}</b></div>`).join('')||'<div class="mut">Todavía ninguno.</div>'}
+  <div class="sec">Últimos tests</div>${S.tests.slice(-5).reverse().map(x=>`<div class="card row"><span class="grow"><b>${{sim:'Simulacro',tema:'Por tema',aleatorio:'Aleatorio',rapido:'Rápido',fallos:'Fallos',oficial:'Exámenes oficiales'}[x.tipo]}</b><span class="mut">${fdate(x.d)} · ${x.ok} de ${x.n}</span></span><b>${num(x.nota)}</b></div>`).join('')||'<div class="mut">Todavía ninguno.</div>'}
   <button class="btn line" data-act="export">Guardar copia de mi progreso</button>`;
 };
 
@@ -327,11 +366,17 @@ function pickFile(accept,fn){const f=$('#file');f.accept=accept;f.value='';f.onc
 
 /* ---------- eventos ---------- */
 const ACT={
+  closeart:()=>closeArt(),
+  temaTab:b=>{temaTab=b.dataset.k;render(true)},
   test:b=>{const t=topic(b.dataset.t);start(pick(pool([t]),nQ()),'tema','Tema '+t.n,{day:!!b.dataset.day||(S.day&&S.day.t===t.n)})},
   random:()=>start(pick(pool(topics()),nQ()),'aleatorio','Aleatorio'),
   quick:()=>start(pick(pool(topics()),10),'rapido','Test rápido'),
   fails:()=>start(shuffle(failed()).slice(0,nQ()),'fallos','Mis fallos'),
   sim:()=>{const c=conv();start(shuffle(pool(topics())).slice(0,c.sim),'sim','Simulacro '+c.n,{mins:c.min})},
+  tab:b=>{testTab=b.dataset.v;render(true)},
+  ofRandom:()=>start(pick(ofPool(),nQ()),'oficial','Exámenes oficiales'),
+  ofSim:()=>{const c=conv();start(shuffle(ofPool().filter(x=>!c.skip.includes(x.t))).slice(0,c.sim),'sim','Simulacro oficial',{mins:c.min})},
+  muni:b=>{const l=ofPool(+b.dataset.m),all=!!b.dataset.all;start(all?l:pick(l,nQ()),'oficial','Examen',{keep:all})},
   ans:b=>{const x=quiz.list[quiz.i],i=+b.dataset.i;if(tipoSim(quiz))x.a=x.a===i?null:i;else{if(x.a!==null)return;x.a=i;record(x);save()}render(true)},
   next:()=>{quiz.i++;render()},prev:()=>{quiz.i--;render()},
   end:()=>{if(tipoSim(quiz)){const b=quiz.list.filter(x=>x.a===null).length;if(clock().s&&!confirm(b?`Quedan ${b} sin contestar. ¿Entregar?`:'¿Entregar el simulacro?'))return}
@@ -353,7 +398,9 @@ const ACT={
   wipe:async()=>{if(!confirm('Se borrarán la agenda, el progreso, las respuestas y los PDF de este iPhone. No se puede deshacer. ¿Borrar?'))return;await tx('pdf','readwrite',s=>s.clear());S=structuredClone(DEF);await save();apply();go('inicio');toast('Datos borrados')}
 };
 document.addEventListener('click',e=>{
+  if(e.target.id==='artpop')return closeArt();
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ref){e.preventDefault();return openArt(b.dataset.ref,b.dataset.to,+($('#artpop')?.dataset.n||b.closest('.card[data-t]')?.dataset.t||(location.hash.startsWith('#quiz')?quiz.list[quiz.i].t:location.hash.split('/')[1])))}
   if(b.dataset.go){const h='#'+b.dataset.go;if(location.hash===h)render();else go(b.dataset.go)}
   else if(b.dataset.pdf)openPdf(b.dataset.pdf);
   else if(ACT[b.dataset.act])ACT[b.dataset.act](b);
@@ -375,6 +422,8 @@ addEventListener('hashchange',()=>{closePdf();render()});
 (async()=>{
   try{
     T=await (await fetch('data.json')).json();
+    O=await (await fetch('oficiales.json')).json();
+    Z=await (await fetch('leyes.json')).json();
     db=await openDB();
     const s=await tx('kv','readonly',s=>s.get('state'));
     if(s)S={...structuredClone(DEF),...s,cfg:{...DEF.cfg,...s.cfg}};

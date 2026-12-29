@@ -82,3 +82,24 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:10px;text-align:center;font-size:12px;color:var(--mut);font-weight:700}.week span{display:flex;flex-direction:column;align-items:center;gap:5px}
 .week i{width:32px;height:32px;max-width:100%;border-radius:50%;background:#1d2c4f;display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--mut)}.week i.on{background:linear-gradient(180deg,#5cf0bb,#1fae7b);color:#06101f}.week i.hoy{outline:2px solid var(--gold);outline-offset:2px}
 .stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{display:flex;flex-direction:column;align-items:center;gap:4px}
+.seg.tabs button{font-size:13px;line-height:1.2;min-height:50px}
+/* artículos */
+button.ref{font:inherit;display:inline;background:none;border:0;padding:0;margin:0;min-height:0;color:#6db8ff;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+details.art{padding:0}
+details.art summary{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;list-style:none;min-height:52px}
+details.art summary::-webkit-details-marker{display:none}
+details.art summary::after{content:'›';color:var(--mut);font-size:22px;transition:transform .15s}
+details.art[open] summary::after{transform:rotate(90deg)}
+details.art summary .grow{display:flex;flex-direction:column}
+details.art>.text{padding:0 14px 14px}
+.ley h3{margin-top:18px}
+.ley .nota{font-size:13px;color:var(--mut);border-left:3px solid var(--gold);padding-left:10px}
+body.lock{overflow:hidden}
+#artpop{position:fixed;inset:0;z-index:40;background:rgba(3,7,16,.72);display:flex;align-items:flex-end;justify-content:center}
+#artpop .sheet{width:100%;max-width:640px;max-height:86dvh;display:flex;flex-direction:column;background:#101b35;border:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.6)}
+#artpop header{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+#artpop header .grow{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+#artpop .body{overflow:auto;overscroll-behavior:contain;padding:0 16px 16px}
+#artpop footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line)}
+#artpop footer .btn:disabled{opacity:.35}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
