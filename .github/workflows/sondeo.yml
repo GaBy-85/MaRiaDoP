@@ -1,0 +1,33 @@
+name: Sondeo de boletines
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/sondeo.yml]
+permissions:
+  contents: write
+jobs:
+  sondeo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar muestras
+        run: |
+          mkdir -p sondeo
+          baja() {
+            code=$(curl -sSL -m 60 -A "MaRiaDoP-avisos" -H "Accept: $3" -o tmp -w '%{http_code}' "$2") || code=error
+            echo "$1 $code $(stat -c %s tmp 2>/dev/null) $2" >> sondeo/estado.txt
+            head -c 400000 tmp > "sondeo/$1" 2>/dev/null || true
+            rm -f tmp
+          }
+          : > sondeo/estado.txt
+          baja boe.json https://www.boe.es/datosabiertos/api/boe/sumario/20261231 application/json
+          baja ley.json https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/metadatos application/json
+          baja borm.json https://transparencia.carm.es/rest-services/services/restFile/BORMIndice.json application/json
+          baja dogv.html "https://dogv.gva.es/es/sumari?data=2026-12-30" text/html
+      - name: Guardar
+        run: |
+          git config user.name "avisos"
+          git config user.email "avisos@users.noreply.github.com"
+          git add sondeo
+          git commit -m "Sondeo de boletines" || exit 0
+          git push
