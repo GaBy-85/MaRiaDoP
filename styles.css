@@ -103,3 +103,31 @@ body.lock{overflow:hidden}
 #artpop footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line)}
 #artpop footer .btn:disabled{opacity:.35}
 .chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+/* tablet (iPad, Galaxy Tab): el móvil no entra aquí, ni siquiera girado */
+@media (min-width:700px) and (min-height:600px){
+  body{font-size:16px}
+  #app{max-width:920px;padding-left:24px;padding-right:24px}
+  .hero{min-height:min(48vw,390px);margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px;border-radius:0 0 28px 28px}
+  #nav button{font-size:12.5px;max-width:130px}
+  #app[data-v=inicio]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+  #app[data-v=inicio]>*{grid-column:1/-1;min-width:0}
+  #app[data-v=inicio]>.mission,#app[data-v=inicio]>.mission+.grid,#app[data-v=inicio]>div.card.row,#app[data-v=inicio]>div.card.row+.card{grid-column:auto}
+  #app[data-v=inicio] .mission+.grid{grid-auto-rows:1fr}
+  #app[data-v=inicio] .quick{justify-content:center}
+  #app[data-v=temario]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+  #app[data-v=temario]>*{grid-column:1/-1;min-width:0}
+  #app[data-v=temario]>.row{grid-column:auto}
+  #app[data-v=tema],#app[data-v=quiz],#app[data-v=supuesto]{max-width:780px}
+}
+/* tablet en horizontal: menú lateral y artículo al lado del texto */
+@media (min-width:1000px) and (min-height:600px){
+  body{padding-left:104px}
+  #nav{top:0;right:auto;width:104px;flex-direction:column;justify-content:center;gap:14px;border-top:0;border-right:1px solid var(--line);padding:12px 6px}
+  #nav button{flex:none;width:100%;padding:12px 0}
+  #app{padding-bottom:32px}
+  .hero{background-position:center 25%}
+  .toast{left:128px;bottom:24px}
+  body.lock{overflow:auto;padding-right:420px}
+  #artpop{left:auto;width:420px;background:none}
+  #artpop .sheet{max-height:none;height:100%;border-radius:22px 0 0 22px;padding-top:env(safe-area-inset-top);box-shadow:-14px 0 40px rgba(0,0,0,.5)}
+}

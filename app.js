@@ -71,6 +71,7 @@ function render(keep){
   const view=V[v]||V.inicio;
   closeArt();
   const open=keep?[...document.querySelectorAll('details.art')].map(d=>d.open):[];
+  $('#app').dataset.v=V[v]?v:'inicio';
   $('#app').innerHTML=view(a);
   linkView(v,a);
   document.querySelectorAll('details.art').forEach((d,i)=>{if(open[i])d.open=true});
@@ -107,7 +108,7 @@ V.inicio=()=>{
     <button class="icon" data-go="plan" aria-label="Agenda">${ic('cal',23)}</button><button class="icon" data-go="ajustes" aria-label="Ajustes">${ic('gear',23)}</button></div>
     <div class="hello"><span>${saludo}</span><h1>${S.cfg.nombre?esc(S.cfg.nombre):'¡A por tu plaza!'}</h1></div></div>
   <button class="count" data-go="ajustes">${left===null?`<span class="big">${ic('cal',34,'#1a1405')}</span><span class="grow"><b>Pon la fecha del examen</b><span>Para ver la cuenta atrás</span></span>`:left<0?`<span class="grow"><b>El examen ya pasó</b><span>Pon la siguiente fecha</span></span>`:`<span class="big">${left||'¡Hoy!'}</span><span class="grow"><b>${left===0?'Es el examen':left===1?'día para el examen':'días para el examen'}</b><span>${conv().n} · ${fdate(S.cfg.fecha)}</span></span>`}<span aria-hidden="true">›</span></button>
-  ${rest&&!done?'<div class="card">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
+  ${rest&&!done?'<div class="card rest">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
   <div class="card mission"><div class="top"><div class="grow"><span class="sec">Mi misión de hoy</span><b style="font-size:17px">Tema ${t.n} · ${esc(t.t)}</b></div><div class="mini" style="background:conic-gradient(var(--gold) ${done/3*100}%,#22345c 0)"><span>${done}/3</span></div></div>
     ${[[d.study,'book','#4da3ff','Estudiar el tema',`data-go="tema/${t.n}"`],[d.test,'test','#35d49a',`Test de ${nQ()} preguntas`,`data-act="test" data-t="${t.n}" data-day="1"`],[d.sup,'pen','#b18cff','Un supuesto corto',`data-go="supuesto/${t.n}"`]].map(([ok,i,col,l,attr])=>`<button class="task${ok?' done':''}" ${attr}><span class="chip" style="--c:${col}">${ic(i,20,col)}</span><span class="grow">${l}</span><span class="tick" aria-label="${ok?'hecho':'pendiente'}">${ok?'✓':'›'}</span></button>`).join('')}</div>
   <div class="grid">${quick('q1','bolt','Test rápido','10 preguntas','data-act="quick"')}${quick('q2','clock','Simulacro',conv().sim+' preguntas','data-act="sim"')}${quick('q3','book','Temario',p.total+' temas','data-go="temario"')}${quick('q4','redo','Mis fallos',failed().length+' por repasar','data-act="fails"')}</div>
