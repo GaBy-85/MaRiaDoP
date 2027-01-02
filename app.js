@@ -5,7 +5,7 @@ const openDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('mariadop',1);r.on
 const tx=(store,mode,fn)=>new Promise((ok,ko)=>{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)});
 const DEF={v:1,cfg:{nombre:'',conv:'orihuela',fecha:'',pen:3,min:60,rest:[0],letra:0,lectura:'a4'},studied:{},qs:{},log:{},tests:[],events:[],answers:{},day:null,docs:[]};
 let S=structuredClone(DEF),T=[],O={mun:[],q:[]};
-const save=()=>tx('kv','readwrite',s=>s.put(S,'state')).catch(()=>toast('No se ha podido guardar en el iPhone'));
+const save=()=>tx('kv','readwrite',s=>s.put(S,'state')).then(()=>window.Nube?.tocar()).catch(()=>toast('No se ha podido guardar en el iPhone'));
 
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
@@ -266,7 +266,7 @@ V.progreso=()=>{
 /* ---------- ajustes y datos ---------- */
 const seg=(label,key,opts)=>`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">${label}</div><div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button data-act="set" data-k="${key}" data-v="${v}" class="${String(S.cfg[key])===String(v)?'on':''}" aria-pressed="${String(S.cfg[key])===String(v)}">${l}</button>`).join('')}</div></div>`;
 const lectura=()=>`<div class="sec">Lectura del temario</div><div class="card lec" role="group" aria-label="Lectura del temario">${[['a4','Hoja A4','Blanco, letra oscura'],['app','Estilo app','Azul y oro']].map(([v,t,s])=>`<button data-act="set" data-k="lectura" data-v="${v}" class="${S.cfg.lectura===v?'on':''}" aria-pressed="${S.cfg.lectura===v}"><span class="folio ${v}" aria-hidden="true">${'<i></i>'.repeat(8)}</span><b>${t}</b><span class="mut">${s}</span></button>`).join('')}</div>`;
-V.ajustes=()=>head('Ajustes','inicio')+lectura()+`<div class="sec">Mi oposición</div><div class="card col">
+V.ajustes=()=>head('Ajustes','inicio')+(window.Nube?.tarjeta()||'')+lectura()+`<div class="sec">Mi oposición</div><div class="card col">
   <label>Tu nombre<input type="text" id="nombre" maxlength="40" value="${esc(S.cfg.nombre)}" autocomplete="given-name"></label>
   ${seg('Convocatoria','conv',[['orihuela','Orihuela'],['albatera','Albatera']])}
   <label>Fecha del examen<input type="date" id="fecha" value="${esc(S.cfg.fecha)}"></label>
@@ -408,7 +408,7 @@ const ACT={
   export:exportData,
   closepdf:closePdf,
   zoom:b=>drawPdf(Math.min(3,Math.max(1,zoom+0.5*b.dataset.z))),
-  wipe:async()=>{if(!confirm('Se borrarán la agenda, el progreso, las respuestas y los PDF de este iPhone. No se puede deshacer. ¿Borrar?'))return;await tx('pdf','readwrite',s=>s.clear());S=structuredClone(DEF);await save();apply();go('inicio');toast('Datos borrados')}
+  wipe:async()=>{if(!confirm('Se borrarán la agenda, el progreso, las respuestas y los PDF de este iPhone. No se puede deshacer. ¿Borrar?'))return;await tx('pdf','readwrite',s=>s.clear());S=structuredClone(DEF);window.Nube?.olvidar();await save();apply();go('inicio');toast('Datos borrados')}
 };
 document.addEventListener('click',e=>{
   if(e.target.id==='artpop')return closeArt();
@@ -440,7 +440,8 @@ addEventListener('hashchange',()=>{closePdf();render()});
     db=await openDB();
     const s=await tx('kv','readonly',s=>s.get('state'));
     if(s)S={...structuredClone(DEF),...s,cfg:{...DEF.cfg,...s.cfg}};
-    apply();render();
+    if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
+    apply();render();window.Nube?.inicio();
   }catch(err){$('#app').innerHTML='<p>No se ha podido abrir la app. Comprueba la conexión y vuelve a intentarlo.</p>';console.error(err)}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

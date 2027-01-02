@@ -217,3 +217,17 @@ body[data-lec=a4] #artpop footer .btn:disabled{background:#f1f2f6;color:#8a90a0;
 .lec button.on .folio{border-color:var(--gold);box-shadow:0 0 22px rgba(243,197,102,.4)}
 .lec button.on b{color:var(--gold)}
 #artpop .body p+.arth{margin-top:34px}
+/* acceso */
+body:has(#app[data-v=acceso]) #nav{display:none}
+body:has(#app[data-v=acceso]){padding-left:0}
+#app[data-v=acceso]{max-width:440px;min-height:100dvh;justify-content:center;padding-bottom:24px}
+body:has(#app[data-v=acceso])::before{content:"";position:fixed;left:0;right:0;top:0;height:46vh;background:url(hero.svg) right top/cover;-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent);z-index:-1}
+.acceso{display:flex;flex-direction:column;align-items:center;gap:11px}
+.acceso .aro{width:132px;height:132px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 40px rgba(243,197,102,.5);object-fit:cover}
+.acceso .brand{flex:none;font-size:40px}
+.acceso .lema{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:8px;text-align:center}
+.acceso input{width:100%;min-height:52px;border-radius:17px;padding:0 18px;font-size:16px;background:rgba(15,27,56,.88);border:1px solid rgba(140,170,230,.28)}
+.acceso .mut{text-align:center}
+#aviso{color:#ffb4b4;font-size:13.5px;font-weight:700;text-align:center;min-height:1em}
+.enlace{background:none;border:0;color:var(--mut);font-size:13px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.btn:disabled{opacity:.5}
