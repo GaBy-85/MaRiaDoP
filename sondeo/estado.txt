@@ -1,0 +1,4 @@
+boe.json 200 246393 https://www.boe.es/datosabiertos/api/boe/sumario/20261231
+ley.json 200 1363 https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/metadatos
+borm.json 200 5529 https://transparencia.carm.es/rest-services/services/restFile/BORMIndice.json
+dogv.html 200 125326 https://dogv.gva.es/es/sumari?data=2026-12-30
