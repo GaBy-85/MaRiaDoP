@@ -15,7 +15,7 @@ const fdate=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{weekday:'short',
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const num=(n,d=1)=>n.toLocaleString('es-ES',{maximumFractionDigits:d});
 function toast(m){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),3200)}
-const ICON={home:'<path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',test:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',chart:'<path d="M5 20v-6M10 20V8M15 20v-9M20 20V5M3 21h19"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',doc:'<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',shuffle:'<path d="M3 7h3l10 10h5M3 17h3l3-3M13 10l3-3h5M18 4l3 3-3 3M18 14l3 3-3 3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',redo:'<path d="M4 12a8 8 0 1 0 3-6M4 4v4h4"/>'};
+const ICON={profe:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',home:'<path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',test:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',chart:'<path d="M5 20v-6M10 20V8M15 20v-9M20 20V5M3 21h19"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',doc:'<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',shuffle:'<path d="M3 7h3l10 10h5M3 17h3l3-3M13 10l3-3h5M18 4l3 3-3 3M18 14l3 3-3 3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',redo:'<path d="M4 12a8 8 0 1 0 3-6M4 4v4h4"/>'};
 const ic=(n,s=22,c='currentColor')=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${ICON[n]}</svg>`;
 const mdi=s=>md(s).replace(/^<div class="text">|<\/div>$/g,'').replace(/<\/?p>/g,'');
 function md(src){
@@ -58,7 +58,7 @@ const nQ=()=>S.cfg.min<=30?10:S.cfg.min>=90?30:20;
 const upcoming=()=>{const k=iso(),ev=S.events.filter(e=>e.d>=k);if(S.cfg.fecha>=k&&S.cfg.fecha)ev.push({d:S.cfg.fecha,h:'',t:'Examen de '+conv().n});return ev.sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))};
 
 /* ---------- navegación ---------- */
-const TABS=[['inicio','Inicio','home'],['temario','Temario','book'],['tests','Tests','test'],['plan','Plan','cal'],['progreso','Progreso','chart']];
+const TABS=[['inicio','Inicio','home'],['temario','Temario','book'],['tests','Tests','test'],['profesor','Profe','profe'],['progreso','Progreso','chart']];
 let temaTab='resumen',temaN=null,quiz=null,timer=null,calM=null,calSel=null,studyFrom=null;
 const go=h=>{location.hash=h};
 const head=(t,back,right='')=>`<div class="top">${back?`<button class="icon" data-go="${back}" aria-label="Volver">←</button>`:''}<h1>${t}</h1>${right}</div>`;
@@ -77,8 +77,9 @@ function render(keep){
   $('#app').innerHTML=view(a);
   linkView(v,a);
   document.querySelectorAll('details.art').forEach((d,i)=>{if(open[i])d.open=true});
-  const sec={tema:'temario',supuesto:'tests',muni:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',leyes:'temario',otros:'temario'}[v]||v;
-  $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-go="${k}" class="${k===sec?'on':''}${k==='tests'?' fab':''}"${k===sec?' aria-current="page"':''}>${k==='tests'?`<i>${ic('bolt',30,'#1a1405')}</i>`:ic(i)}<span>${l}</span></button>`).join('');
+  const sec={tema:'temario',supuesto:'tests',muni:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',plan:'inicio',leyes:'temario',otros:'temario'}[v]||v;
+  $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-go="${k}" class="${k===sec?'on':''}${k==='tests'?' fab':''}"${k===sec?' aria-current="page"':''}>${k==='tests'?`<i>${ic('test',30,'#1a1405')}</i>`:ic(i)}<span>${l}</span></button>`).join('');
+  window.Profe?.flota(v,a);
   if(v==='tema')studyFrom=Date.now();
   if(v==='quiz')tick();
   scrollTo(0,keep?y:0);
@@ -123,7 +124,7 @@ V.inicio=()=>{
   ${rest&&!done?'<div class="card rest">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
   <div class="card mission"><div class="top"><div class="grow"><span class="sec">Mi misión de hoy</span><b style="font-size:17px">Tema ${t.n} · ${esc(t.t)}</b></div><div class="mini" style="background:conic-gradient(var(--gold) ${done/3*100}%,#22345c 0)"><span>${done}/3</span></div></div>
     <div class="tasks">${[[d.study,'book','#4da3ff','Estudiar',`data-go="tema/${t.n}"`],[d.test,'test','#35d49a',`Test ${nQ()}`,`data-act="test" data-t="${t.n}" data-day="1"`],[d.sup,'pen','#b18cff','Supuesto',`data-go="supuesto/${t.n}"`]].map(([ok,i,col,l,attr])=>`<button class="task${ok?' done':''}" ${attr} aria-label="${l}, ${ok?'hecho':'pendiente'}"><span class="chip" style="--c:${col}">${ok?'✓':ic(i,20,col)}</span><span>${l}</span></button>`).join('')}</div></div>
-  <button class="profe-card" data-go="profesor/${t.n}"><i>🎓</i><span><b>Pregunta a tu profesor</b><span>Dudas sobre el tema de hoy</span></span></button>
+  <button class="profe-card" data-go="profesor/${t.n}"><i>${ic('profe',24,'#e6c98d')}</i><span><b>Pregunta a tu profesor</b><span>Dudas sobre el tema de hoy</span></span></button>
   <div class="grid">${quick('q1','bolt','Test rápido','10 preguntas','data-act="quick"')}${quick('q2','clock','Simulacro',conv().sim+' preguntas','data-act="sim"')}${quick('q3','book','Temario',p.total+' temas','data-go="temario"')}${quick('q4','redo','Mis fallos',failed().length+' por repasar','data-act="fails"')}</div>
   <button class="count" data-go="ajustes">${left===null?`<span class="big">${ic('cal',34,'#1a1405')}</span><span class="grow"><b>Pon la fecha del examen</b><span>Para ver la cuenta atrás</span></span>`:left<0?`<span class="grow"><b>El examen ya pasó</b><span>Pon la siguiente fecha</span></span>`:`<span class="big">${left||'¡Hoy!'}</span><span class="grow"><b>${left===0?'Es el examen':left===1?'día para el examen':'días para el examen'}</b><span>${conv().n} · ${fdate(S.cfg.fecha)}</span></span>`}<span aria-hidden="true">›</span></button>
   <div class="card row"><div class="ring" style="background:conic-gradient(var(--gr) ${pct}%,#1d2c4f 0)"><span>${pct}%</span></div><div class="grow"><b>Temario completado</b><span class="mut">${p.done} de ${p.total} temas · ${conv().n}</span></div></div>
@@ -150,7 +151,6 @@ V.tema=n=>{
   const full=temaTab==='completo',tp=Z.topics[t.n]||{full:[]};
   const sum=t.th.map(x=>{const k=/^Ampliación.*Defensor/.test(x.t)?'dp':lawBefore(x.t);return `<div${k&&k!=='?'?` data-law="${k}"`:''}>`+(t.th.length>1?`<h2>${esc(x.t.replace(/^temario\.\s*/i,'').replace(/^\p{Ll}/u,c=>c.toUpperCase()))}</h2>`:'')+md(x.md)+'</div>'}).join('');
   return head('Tema '+t.n,'temario')+`<h2>${esc(t.t)}</h2>`+
-  `<button class="profe-card" data-go="profesor/${t.n}"><i>🎓</i><span><b>Pregunta a tu profesor</b><span>Dudas, ejemplos y preguntas de este tema</span></span></button>`+
   `<div class="grid"><button class="btn gold" data-act="test" data-t="${t.n}">Hacer test</button><button class="btn line" data-go="supuesto/${t.n}">Supuesto</button></div>`+
   `<div class="seg tabs" role="group" aria-label="Versión del tema">${[['resumen','Resumen'],['completo','Tema completo']].map(([k,l])=>`<button class="${temaTab===k?'on':''}" data-act="temaTab" data-k="${k}" aria-pressed="${temaTab===k}">${l}</button>`).join('')}</div>`+
   (full?`<div class="mut">${tp.full.length?'Texto literal de la ley. Toca un apartado para abrirlo y los números de artículo en azul para verlos al momento.':''}</div>`+
@@ -248,7 +248,7 @@ V.plan=()=>{
   let cells=[...'LMXJVSD'].map(d=>`<span class="mut">${d}</span>`).join('')+'<span></span>'.repeat(off);
   for(let i=1;i<=days;i++){const k=iso(new Date(y,m,i)),has=all.some(e=>e.d===k);cells+=`<button data-act="day" data-d="${k}" class="${k===calSel?'on':k===iso()?'today':''}" aria-label="${fdate(k)}${has?', con anotaciones':''}">${i}<i style="background:${has?'var(--bl)':active(k)?'var(--gr)':'transparent'}"></i></button>`}
   const sel=all.filter(e=>e.d===calSel).sort((a,b)=>a.h.localeCompare(b.h));
-  return head('Plan y agenda')+`<div class="card"><div class="top"><button class="icon" data-act="month" data-d="-1" aria-label="Mes anterior">‹</button><b style="flex:1;text-align:center;text-transform:capitalize">${calM.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="icon" data-act="month" data-d="1" aria-label="Mes siguiente">›</button></div><div class="cal">${cells}</div></div>
+  return head('Agenda','inicio')+`<div class="card"><div class="top"><button class="icon" data-act="month" data-d="-1" aria-label="Mes anterior">‹</button><b style="flex:1;text-align:center;text-transform:capitalize">${calM.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</b><button class="icon" data-act="month" data-d="1" aria-label="Mes siguiente">›</button></div><div class="cal">${cells}</div></div>
   <div class="sec">${fdate(calSel)}</div>`+
   (sel.map(e=>`<div class="card row"><span class="grow"><b>${esc(e.t)}</b><span class="mut">${e.h||'Sin hora'}</span></span>${e.id?`<button class="icon" data-act="delev" data-id="${e.id}" aria-label="Borrar ${esc(e.t)}">✕</button>`:''}</div>`).join('')||'<div class="mut">Nada apuntado.</div>')+
   `<form id="evf" class="card col"><label>Qué quieres anotar<input type="text" name="t" required maxlength="120" placeholder="Cita, examen, turno…"></label><div class="grid"><label>Día<input type="date" name="d" required value="${calSel}"></label><label>Hora (si tiene)<input type="time" name="h"></label></div><button class="btn gold">Anotar en mi agenda</button></form>`+

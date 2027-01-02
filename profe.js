@@ -1,7 +1,8 @@
 'use strict';
 /* MaRiaDoP · profesor IA. La pregunta va a tu Cloudflare con el resumen del tema y los artículos relacionados. */
 (()=>{
-const chats={};let pensando=null,borrador='';
+const chats={};let pensando=null,borrador='',ultimo=null,pregunta='';
+const birrete=s=>ic('profe',s,'#f1d9a0');
 const llano=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const VACIAS=new Set('que como cual cuales cuando donde para pero porque sobre entre desde hasta este esta estos estas esos esas tiene tienen puede pueden hacer entiendo diferencia explica explicame ejemplo preguntas facil articulo articulos tema segun cada otro otra los las una unos unas del con por'.split(' '));
 const raices=s=>[...new Set(llano(s).match(/[a-z]{4,}/g)||[])].filter(w=>!VACIAS.has(w)).map(w=>w.slice(0,6));
@@ -32,7 +33,7 @@ function contexto(n,texto){
 
 async function preguntar(n,texto){
   texto=texto.trim().slice(0,800);if(!texto||pensando)return;
-  const c=chats[n]||(chats[n]=[]);c.push({rol:'yo',texto});borrador='';pensando=n;pinta(n);
+  const c=chats[n]||(chats[n]=[]);c.push({rol:'yo',texto});borrador='';ultimo=n;pensando=n;pinta(n);
   try{
     /* para "más fácil" o "ejemplo" hace falta buscar también con lo anterior */
     const busca=c.filter(m=>m.rol==='yo').slice(-3).map(m=>m.texto).join(' ');
@@ -62,18 +63,53 @@ function gemini(n){
 }
 
 V.profesor=n=>{
-  const t=topic(n)||topic(today().t),c=chats[t.n]||[];
+  const t=topic(n)||topic(ultimo)||topic(today().t),c=chats[t.n]||[];ultimo=t.n;
+  if(!topic(n))history.replaceState(null,'','#profesor/'+t.n);
   setTimeout(()=>{document.querySelectorAll('.chat .profe .texto-ia').forEach(e=>{if(!e.querySelector('button.ref'))linkRefs(e,t.n)})});
-  return `<div class="top"><button class="icon" data-go="tema/${t.n}" aria-label="Volver">←</button><div class="grow"><span class="sec">Profesor IA · tema ${t.n}</span><h1>Tu profesor</h1></div><img class="avatar" src="icons/icono-192.png" alt=""></div>
-  <div class="mut">${esc(t.t)}</div>
+  return `<div class="cab"><i class="sello">${birrete(24)}</i><div class="grow"><h1>Profe</h1><span>Preguntando sobre el tema ${t.n}</span></div><img class="avatar" src="icons/icono-192.png" alt=""></div>
+  <select id="ptema" aria-label="Tema sobre el que preguntas">${(topics().some(x=>x.n===t.n)?topics():[t,...topics()]).map(x=>`<option value="${x.n}"${x.n===t.n?' selected':''}>Tema ${x.n} · ${esc(x.t)}</option>`).join('')}</select>
   <div class="chat">${c.length?'':'<div class="card mut">Pregunta lo que no entiendas de este tema. Te lo explico con el resumen y el texto de la ley.</div>'}
-  ${c.map(m=>m.rol==='yo'?`<div class="yo">${esc(m.texto)}</div>`:`<div class="card profe" data-t="${t.n}"><div class="quien"><span>🎓</span><b>Profesor</b></div><div class="texto-ia">${m.error?`<p>${esc(m.texto)}</p>`:md(m.texto.replace(/^#{1,2}\s/gm,'### ').replace(/^\s*-{3,}\s*$/gm,'').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?![*\w])/g,'$1$2'))}</div></div>`).join('')}
+  ${c.map(m=>m.rol==='yo'?`<div class="yo">${esc(m.texto)}</div>`:`<div class="card profe" data-t="${t.n}"><div class="quien"><span>${birrete(18)}</span><b>Profesor</b></div><div class="texto-ia">${m.error?`<p>${esc(m.texto)}</p>`:md(m.texto.replace(/^#{1,2}\s/gm,'### ').replace(/^\s*-{3,}\s*$/gm,'').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?![*\w])/g,'$1$2'))}</div></div>`).join('')}
   ${pensando===t.n?'<div class="card profe pensando"><i></i><i></i><i></i> <span class="mut">Pensando…</span></div>':''}</div>
   <div class="pistas">${[['Más fácil','Explícamelo más fácil'],['Ejemplo','Ponme un ejemplo práctico'],['5 preguntas','Hazme 5 preguntas tipo test sobre esto, con las soluciones al final']].map(([l,q])=>`<button data-act="pista" data-q="${q}" data-t="${t.n}" ${c.length?'':'hidden'}>${l}</button>`).join('')}<button class="gem-btn" data-act="gemini" data-t="${t.n}">✦ Preguntar a Google IA</button></div>
   <div class="mut centro">La IA puede equivocarse: comprueba el artículo.</div>
   <form id="duda" data-t="${t.n}"><input name="q" maxlength="800" placeholder="Escribe tu duda…" aria-label="Escribe tu duda" autocomplete="off" value="${esc(borrador)}" enterkeyhint="send"><button type="submit" aria-label="Enviar" ${pensando?'disabled':''}>→</button></form>`;
 };
-Object.assign(ACT,{pista:b=>preguntar(+b.dataset.t,b.dataset.q),gemini:b=>gemini(+b.dataset.t)});
+/* botón flotante en cada tema y ventana para escribir la duda */
+const quita=id=>document.getElementById(id)?.remove();
+function cierra(){quita('dudapop');document.body.classList.remove('preguntando')}
+function flota(v,a){
+  const t=v==='tema'?topic(a):null,p=document.getElementById('dudapop');
+  if(p&&(!t||+p.dataset.t!==t.n))cierra();
+  quita('pfab');
+  if(!t)return;
+  document.body.insertAdjacentHTML('beforeend',`<button id="pfab" data-act="duda" data-t="${t.n}"><i>${ic('profe',20,'#1a1405')}</i><b>Pregúntale al profe</b></button>`);
+}
+function abre(n){
+  cierra();
+  document.body.insertAdjacentHTML('beforeend',`<div id="dudapop" data-t="${n}" role="dialog" aria-modal="true" aria-label="Pregúntale al profe"><form id="dudaf" data-t="${n}">
+    <div class="cab"><i class="sello">${birrete(22)}</i><div class="grow"><b>Pregúntale al profe</b><span>Tema ${n}</span></div><button type="button" class="icon" data-act="cierraduda" aria-label="Cerrar">✕</button></div>
+    <textarea name="q" maxlength="800" rows="3" placeholder="¿Qué no entiendes?" aria-label="Escribe tu duda" enterkeyhint="send">${esc(pregunta)}</textarea>
+    <button type="submit" class="btn gold">Preguntar →</button></form></div>`);
+  document.body.classList.add('preguntando');
+  document.querySelector('#dudaf textarea').focus();
+}
+function envia(f){
+  const q=f.elements.q.value.trim(),n=+f.dataset.t;
+  if(!q){f.elements.q.focus();return}
+  if(pensando){toast('El profesor aún está contestando. Espera un momento.');return}
+  pregunta='';cierra();location.hash='profesor/'+n;preguntar(n,q);
+}
+document.addEventListener('submit',e=>{if(e.target.id==='dudaf'){e.preventDefault();envia(e.target)}});
+document.addEventListener('input',e=>{if(e.target.closest?.('#dudaf'))pregunta=e.target.value});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')cierra();
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.closest?.('#dudaf')){e.preventDefault();envia(e.target.form)}
+});
+document.addEventListener('click',e=>{if(e.target.id==='dudapop')cierra()});
+document.addEventListener('change',e=>{if(e.target.id==='ptema')location.hash='profesor/'+e.target.value});
+window.Profe={flota};
+Object.assign(ACT,{duda:b=>abre(+b.dataset.t),cierraduda:cierra,pista:b=>preguntar(+b.dataset.t,b.dataset.q),gemini:b=>gemini(+b.dataset.t)});
 document.addEventListener('submit',e=>{if(e.target.id!=='duda')return;const i=e.target.elements.q;i.blur();preguntar(+e.target.dataset.t,i.value)});
 document.addEventListener('input',e=>{if(e.target.closest?.('#duda'))borrador=e.target.value});
 })();
