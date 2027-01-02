@@ -22,7 +22,7 @@ async function derivar(usuario,clave){
 /* lo que se sincroniza: todo menos los PDF, el tamaño de letra y el fondo de lectura (propios de cada aparato) */
 function paquete(){
   const {letra,lectura,...cfg}=S.cfg;
-  return {v:1,cfg,studied:S.studied,qs:S.qs,log:S.log,tests:S.tests,events:S.events,answers:S.answers,day:S.day};
+  return {v:1,cfg,studied:S.studied,qs:S.qs,log:S.log,tests:S.tests,events:S.events,answers:S.answers,fav:S.fav,sigue:S.sigue,day:S.day};
 }
 const J=x=>x===undefined?undefined:JSON.stringify(x);
 /* unión a tres bandas: lo que no cambió respecto a la última sincronización cede ante lo que sí cambió */
@@ -48,9 +48,11 @@ function unir(base,a,b){
     tests:Object.values(unir3(porClave(base.tests,kTest),porClave(a.tests,kTest),porClave(b.tests,kTest))).sort((x,y)=>x.d.localeCompare(y.d)).slice(-500),
     events:Object.values(unir3(porClave(base.events,kEv),porClave(a.events,kEv),porClave(b.events,kEv))),
     answers:unir3(base.answers,a.answers,b.answers),
+    fav:unir3(base.fav,a.fav,b.fav),
+    sigue:unir3(base.sigue,a.sigue,b.sigue),
     day};
 }
-const vacio=p=>![p.studied,p.qs,p.log,p.answers].some(o=>Object.keys(o||{}).length)&&!p.tests.length&&!p.events.length&&J(p.cfg)===J((({letra,lectura,...c})=>c)(DEF.cfg));
+const vacio=p=>![p.studied,p.qs,p.log,p.answers,p.fav,p.sigue].some(o=>Object.keys(o||{}).length)&&!p.tests.length&&!p.events.length&&J(p.cfg)===J((({letra,lectura,...c})=>c)(DEF.cfg));
 
 function adoptar(p){
   const antes=J(paquete()),{letra,lectura}=S.cfg,docs=S.docs;

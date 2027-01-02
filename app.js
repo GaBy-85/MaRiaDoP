@@ -3,7 +3,7 @@
 let db;
 const openDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('mariadop',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('pdf')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const tx=(store,mode,fn)=>new Promise((ok,ko)=>{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)});
-const DEF={v:1,cfg:{nombre:'',conv:'orihuela',fecha:'',pen:3,min:60,rest:[0],letra:0,lectura:'a4'},studied:{},qs:{},log:{},tests:[],events:[],answers:{},day:null,docs:[]};
+const DEF={v:1,cfg:{nombre:'',conv:'orihuela',fecha:'',pen:3,min:60,rest:[0],letra:0,lectura:'a4'},studied:{},qs:{},log:{},tests:[],events:[],answers:{},fav:{},sigue:{},day:null,docs:[]};
 let S=structuredClone(DEF),T=[],O={mun:[],q:[]};
 const save=()=>tx('kv','readwrite',s=>s.put(S,'state')).then(()=>window.Nube?.tocar()).catch(()=>toast('No se ha podido guardar en el iPhone'));
 
@@ -15,7 +15,7 @@ const fdate=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{weekday:'short',
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const num=(n,d=1)=>n.toLocaleString('es-ES',{maximumFractionDigits:d});
 function toast(m){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),3200)}
-const ICON={profe:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',home:'<path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',test:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',chart:'<path d="M5 20v-6M10 20V8M15 20v-9M20 20V5M3 21h19"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',doc:'<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',shuffle:'<path d="M3 7h3l10 10h5M3 17h3l3-3M13 10l3-3h5M18 4l3 3-3 3M18 14l3 3-3 3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',redo:'<path d="M4 12a8 8 0 1 0 3-6M4 4v4h4"/>'};
+const ICON={bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',profe:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',home:'<path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/>',book:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',test:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',chart:'<path d="M5 20v-6M10 20V8M15 20v-9M20 20V5M3 21h19"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',doc:'<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',shuffle:'<path d="M3 7h3l10 10h5M3 17h3l3-3M13 10l3-3h5M18 4l3 3-3 3M18 14l3 3-3 3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',redo:'<path d="M4 12a8 8 0 1 0 3-6M4 4v4h4"/>'};
 const ic=(n,s=22,c='currentColor')=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${ICON[n]}</svg>`;
 const mdi=s=>md(s).replace(/^<div class="text">|<\/div>$/g,'').replace(/<\/?p>/g,'');
 function md(src){
@@ -77,7 +77,7 @@ function render(keep){
   $('#app').innerHTML=view(a);
   linkView(v,a);
   document.querySelectorAll('details.art').forEach((d,i)=>{if(open[i])d.open=true});
-  const sec={tema:'temario',supuesto:'tests',muni:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',plan:'inicio',leyes:'temario',otros:'temario'}[v]||v;
+  const sec={tema:'temario',supuesto:'tests',muni:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',plan:'inicio',avisos:'inicio',leyes:'temario',otros:'temario'}[v]||v;
   $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-go="${k}" class="${k===sec?'on':''}${k==='tests'?' fab':''}"${k===sec?' aria-current="page"':''}>${k==='tests'?`<i>${ic('test',30,'#1a1405')}</i>`:ic(i)}<span>${l}</span></button>`).join('');
   window.Profe?.flota(v,a);
   if(v==='tema')studyFrom=Date.now();
@@ -119,7 +119,7 @@ V.inicio=()=>{
   const stat=(i,col,v,l)=>`<div class="card stat" style="--c:${col}"><span class="chip">${ic(i,20,col)}</span><b>${v}</b><span class="mut">${l}</span></div>`;
   const quick=(cls,i,t,s,attr)=>`<button class="quick ${cls}" ${attr}><i class="gem">${ic(i,26,'#fff')}</i><span class="qt"><b>${t}</b><span>${s}</span></span></button>`;
   return `<div class="hero"><div class="top"><div class="brand"><img src="icons/icono-512.png" alt=""><span>MaRiaD<em>oP</em></span></div>
-    <button class="icon" data-go="plan" aria-label="Agenda">${ic('cal',23)}</button><button class="icon" data-go="ajustes" aria-label="Ajustes">${ic('gear',23)}</button></div>
+    ${window.Avisos?.boton()||''}<button class="icon" data-go="plan" aria-label="Agenda">${ic('cal',23)}</button><button class="icon" data-go="ajustes" aria-label="Ajustes">${ic('gear',23)}</button></div>
     <div class="hello"><span>${saludo}</span><h1>${S.cfg.nombre?esc(S.cfg.nombre):'¡A por tu plaza!'}</h1></div></div>
   ${rest&&!done?'<div class="card rest">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
   <div class="card mission"><div class="top"><div class="grow"><span class="sec">Mi misión de hoy</span><b style="font-size:17px">Tema ${t.n} · ${esc(t.t)}</b></div><div class="mini" style="background:conic-gradient(var(--gold) ${done/3*100}%,#22345c 0)"><span>${done}/3</span></div></div>
@@ -376,6 +376,12 @@ function clean(s){
   out.tests=(Array.isArray(s.tests)?s.tests:[]).filter(t=>t&&/^\d{4}-\d\d-\d\d$/.test(t.d)).map(t=>({d:t.d,tipo:String(t.tipo),n:+t.n||0,ok:+t.ok||0,nota:+t.nota||0}));
   for(const k in out.log){const l=out.log[k]||{};out.log[k]={sec:+l.sec||0,q:+l.q||0,ok:+l.ok||0}}
   for(const k in out.qs){const q=out.qs[k]||{};out.qs[k]={s:+q.s||0,o:+q.o||0,f:+q.f||0}}
+  out.fav={};for(const [k,a] of Object.entries(s.fav||{})){
+    if(!a){out.fav[k]=0;continue}
+    const t=x=>String(x??'').slice(0,400);
+    out.fav[k]={id:t(a.id),tipo:a.tipo==='ley'?'ley':'conv',fuente:t(a.fuente),fecha:/^\d{4}-\d\d-\d\d$/.test(a.fecha)?a.fecha:'2000-01-01',titulo:t(a.titulo),quien:t(a.quien),prov:t(a.prov),muni:t(a.muni),cerca:!!a.cerca,url:/^https:\/\//.test(a.url)?String(a.url):''};
+  }
+  out.sigue={};for(const [k,v] of Object.entries(s.sigue||{}))out.sigue[k]=v?1:0;
   out.day=null;return out;
 }
 const apply=()=>{document.documentElement.style.setProperty('--z',[1,1.12,1.25][S.cfg.letra]);document.body.dataset.lec=S.cfg.lectura};
