@@ -53,7 +53,7 @@ function linkRefs(root,n){
   }
 }
 const lawHead=l=>`${l.n}${l.f&&l.f!=='sin modificaciones'?' · texto del BOE actualizado a '+l.f:' · texto del BOE'}`;
-const artBody=(k,x)=>{const [t,p]=Z.laws[k].a[x];return `<h3 class="noref">Artículo ${esc(x)}.${t?' '+esc(t):''}</h3>`+p.map(q=>q[0]==='§'?`<p class="nota">${esc(q.slice(1))}</p>`:`<p>${esc(q)}</p>`).join('')};
+const artBody=(k,x)=>{const [t,p]=Z.laws[k].a[x];return `<h3 class="noref arth"><span class="kick">Artículo </span><span class="num">${esc(x)}</span>${t?`<span class="tit">${esc(t)}</span>`:''}</h3>`+p.map(q=>{if(q[0]==='§')return `<p class="nota">${esc(q.slice(1))}</p>`;const m=q.match(/^(\d{1,2})\.\s+([\s\S]+)/);return m?`<p class="ap"><i>${m[1]}</i><span>${esc(m[2])}</span></p>`:`<p>${esc(q)}</p>`}).join('')};
 let popOpener=null;
 function closeArt(){const o=$('#artpop');if(!o)return;o.remove();document.body.classList.remove('lock');popOpener?.isConnected&&popOpener.focus({preventScroll:true})}
 function openArt(ref,to,n){

@@ -3,7 +3,7 @@
 let db;
 const openDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('mariadop',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('pdf')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const tx=(store,mode,fn)=>new Promise((ok,ko)=>{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)});
-const DEF={v:1,cfg:{nombre:'',conv:'orihuela',fecha:'',pen:3,min:60,rest:[0],letra:0},studied:{},qs:{},log:{},tests:[],events:[],answers:{},day:null,docs:[]};
+const DEF={v:1,cfg:{nombre:'',conv:'orihuela',fecha:'',pen:3,min:60,rest:[0],letra:0,lectura:'a4'},studied:{},qs:{},log:{},tests:[],events:[],answers:{},day:null,docs:[]};
 let S=structuredClone(DEF),T=[],O={mun:[],q:[]};
 const save=()=>tx('kv','readwrite',s=>s.put(S,'state')).catch(()=>toast('No se ha podido guardar en el iPhone'));
 
@@ -83,9 +83,20 @@ function render(keep){
 }
 const V={};
 /* los artículos solo se enlazan en preguntas ya contestadas, para no dar la respuesta */
+/* que el paréntesis o el punto no salten de línea sin su artículo */
+function pegarSignos(root){
+  root.querySelectorAll('.hoja button.ref').forEach(b=>{
+    const p=b.previousSibling,n=b.nextSibling,ini=p?.nodeType===3?p.data.match(/\($/):null,fin=n?.nodeType===3?n.data.match(/^[).,;:]+/):null;
+    if(!ini&&!fin)return;
+    const s=document.createElement('span');s.style.whiteSpace='nowrap';b.replaceWith(s);
+    if(ini){p.data=p.data.slice(0,-1);s.append('(')}
+    s.append(b);
+    if(fin){n.data=n.data.slice(fin[0].length);s.append(fin[0])}
+  });
+}
 function linkView(v,a){
   const app=$('#app');
-  if(v==='tema'||v==='supuesto')linkRefs(app,+a);
+  if(v==='tema'||v==='supuesto'){linkRefs(app,+a);pegarSignos(app)}
   else if(v==='quiz'&&quiz){
     if(quiz.done)app.querySelectorAll('.card[data-t]').forEach(c=>linkRefs(c,+c.dataset.t));
     else{const x=quiz.list[quiz.i];if(!tipoSim(quiz)&&x.a!==null)app.querySelectorAll('.card:not(.opt)').forEach(c=>linkRefs(c,x.t))}
@@ -134,13 +145,13 @@ V.tema=n=>{
   const t=topic(n);if(!t)return V.temario();
   if(temaN!==t.n){temaN=t.n;temaTab='resumen'}
   const full=temaTab==='completo',tp=Z.topics[t.n]||{full:[]};
-  const sum=t.th.map(x=>{const k=/^Ampliación.*Defensor/.test(x.t)?'dp':lawBefore(x.t);return `<div${k&&k!=='?'?` data-law="${k}"`:''}>`+(t.th.length>1?`<h2>${esc(x.t)}</h2>`:'')+md(x.md)+'</div>'}).join('');
+  const sum=t.th.map(x=>{const k=/^Ampliación.*Defensor/.test(x.t)?'dp':lawBefore(x.t);return `<div${k&&k!=='?'?` data-law="${k}"`:''}>`+(t.th.length>1?`<h2>${esc(x.t.replace(/^temario\.\s*/i,'').replace(/^\p{Ll}/u,c=>c.toUpperCase()))}</h2>`:'')+md(x.md)+'</div>'}).join('');
   return head('Tema '+t.n,'temario')+`<h2>${esc(t.t)}</h2>`+
   `<div class="grid"><button class="btn gold" data-act="test" data-t="${t.n}">Hacer test</button><button class="btn line" data-go="supuesto/${t.n}">Supuesto</button></div>`+
   `<div class="seg tabs" role="group" aria-label="Versión del tema">${[['resumen','Resumen'],['completo','Tema completo']].map(([k,l])=>`<button class="${temaTab===k?'on':''}" data-act="temaTab" data-k="${k}" aria-pressed="${temaTab===k}">${l}</button>`).join('')}</div>`+
   (full?`<div class="mut">${tp.full.length?'Texto literal de la ley. Toca un apartado para abrirlo y los números de artículo en azul para verlos al momento.':''}</div>`+
-    ([14,18,21].includes(t.n)?`<div class="card">${sum}</div>`:'')+(tp.extra?`<div class="card">${md(tp.extra)}</div>`:'')+fullTopic(t.n)
-   :`<div class="card">${sum}</div>`)+
+    ([14,18,21].includes(t.n)?`<div class="card hoja">${sum}</div>`:'')+(tp.extra?`<div class="card hoja">${md(tp.extra)}</div>`:'')+fullTopic(t.n)
+   :`<div class="card hoja">${sum}</div>`)+
   `<button class="btn ${S.studied[t.n]?'line':'gold'}" data-act="studied" data-t="${t.n}" aria-pressed="${!!S.studied[t.n]}">${S.studied[t.n]?'✓ Estudiado (tocar para desmarcar)':'Marcar como estudiado'}</button>`+
   `<div class="sec">Tus PDF de este tema</div><div class="mut">Son apuntes de academia y pueden ser anteriores a los últimos cambios. Si no coinciden, manda el BOE.</div>`+docList(t.n);
 };
@@ -254,7 +265,8 @@ V.progreso=()=>{
 
 /* ---------- ajustes y datos ---------- */
 const seg=(label,key,opts)=>`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">${label}</div><div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button data-act="set" data-k="${key}" data-v="${v}" class="${String(S.cfg[key])===String(v)?'on':''}" aria-pressed="${String(S.cfg[key])===String(v)}">${l}</button>`).join('')}</div></div>`;
-V.ajustes=()=>head('Ajustes','inicio')+`<div class="sec">Mi oposición</div><div class="card col">
+const lectura=()=>`<div class="sec">Lectura del temario</div><div class="card lec" role="group" aria-label="Lectura del temario">${[['a4','Hoja A4','Blanco, letra oscura'],['app','Estilo app','Azul y oro']].map(([v,t,s])=>`<button data-act="set" data-k="lectura" data-v="${v}" class="${S.cfg.lectura===v?'on':''}" aria-pressed="${S.cfg.lectura===v}"><span class="folio ${v}" aria-hidden="true">${'<i></i>'.repeat(8)}</span><b>${t}</b><span class="mut">${s}</span></button>`).join('')}</div>`;
+V.ajustes=()=>head('Ajustes','inicio')+lectura()+`<div class="sec">Mi oposición</div><div class="card col">
   <label>Tu nombre<input type="text" id="nombre" maxlength="40" value="${esc(S.cfg.nombre)}" autocomplete="given-name"></label>
   ${seg('Convocatoria','conv',[['orihuela','Orihuela'],['albatera','Albatera']])}
   <label>Fecha del examen<input type="date" id="fecha" value="${esc(S.cfg.fecha)}"></label>
@@ -355,14 +367,14 @@ async function restore(file){
 /* limpia una copia: solo valores del tipo esperado */
 function clean(s){
   const c={...DEF.cfg,...s.cfg},out={...structuredClone(DEF),...s};
-  out.cfg={nombre:String(c.nombre).slice(0,40),conv:CONV[c.conv]?c.conv:'orihuela',fecha:/^\d{4}-\d\d-\d\d$/.test(c.fecha)?c.fecha:'',pen:[0,3,4].includes(+c.pen)?+c.pen:3,min:[30,60,90].includes(+c.min)?+c.min:60,rest:(Array.isArray(c.rest)?c.rest:[]).map(Number).filter(d=>d>=0&&d<7),letra:[0,1,2].includes(+c.letra)?+c.letra:0};
+  out.cfg={nombre:String(c.nombre).slice(0,40),conv:CONV[c.conv]?c.conv:'orihuela',fecha:/^\d{4}-\d\d-\d\d$/.test(c.fecha)?c.fecha:'',pen:[0,3,4].includes(+c.pen)?+c.pen:3,min:[30,60,90].includes(+c.min)?+c.min:60,rest:(Array.isArray(c.rest)?c.rest:[]).map(Number).filter(d=>d>=0&&d<7),letra:[0,1,2].includes(+c.letra)?+c.letra:0,lectura:c.lectura==='app'?'app':'a4'};
   out.events=s.events.filter(e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.d)).map(e=>({id:+e.id||Date.now(),d:e.d,h:/^\d\d:\d\d$/.test(e.h)?e.h:'',t:String(e.t).slice(0,120)}));
   out.tests=(Array.isArray(s.tests)?s.tests:[]).filter(t=>t&&/^\d{4}-\d\d-\d\d$/.test(t.d)).map(t=>({d:t.d,tipo:String(t.tipo),n:+t.n||0,ok:+t.ok||0,nota:+t.nota||0}));
   for(const k in out.log){const l=out.log[k]||{};out.log[k]={sec:+l.sec||0,q:+l.q||0,ok:+l.ok||0}}
   for(const k in out.qs){const q=out.qs[k]||{};out.qs[k]={s:+q.s||0,o:+q.o||0,f:+q.f||0}}
   out.day=null;return out;
 }
-const apply=()=>document.documentElement.style.setProperty('--z',[1,1.12,1.25][S.cfg.letra]);
+const apply=()=>{document.documentElement.style.setProperty('--z',[1,1.12,1.25][S.cfg.letra]);document.body.dataset.lec=S.cfg.lectura};
 function pickFile(accept,fn){const f=$('#file');f.accept=accept;f.value='';f.onchange=()=>f.files[0]&&fn(f.files[0]);f.click()}
 
 /* ---------- eventos ---------- */
@@ -386,7 +398,7 @@ const ACT={
     finish()},
   studied:b=>{const n=+b.dataset.t;if(S.studied[n])delete S.studied[n];else{S.studied[n]=iso();if(S.day&&S.day.t===n)S.day.study=true}save();render(true)},
   sol:b=>{$('#sol').hidden=false;if(S.day&&S.day.t===+b.dataset.t&&S.day.d===iso()){S.day.sup=true;save()}},
-  set:b=>{const k=b.dataset.k;S.cfg[k]=k==='conv'?b.dataset.v:+b.dataset.v;save();apply();render(true)},
+  set:b=>{const k=b.dataset.k;S.cfg[k]=k==='conv'||k==='lectura'?b.dataset.v:+b.dataset.v;save();apply();render(true)},
   rest:b=>{const d=+b.dataset.d,r=S.cfg.rest;S.cfg.rest=r.includes(d)?r.filter(x=>x!==d):[...r,d];save();render(true)},
   day:b=>{calSel=b.dataset.d;render(true)},
   month:b=>{calM=new Date(calM.getFullYear(),calM.getMonth()+ +b.dataset.d,1);render(true)},

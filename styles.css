@@ -158,3 +158,62 @@ body.lock{overflow:hidden}
   #nav .fab i{position:absolute;top:-26px;left:50%;margin-left:-32px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff3c8,#f3c566 50%,#c58a22);border:4px solid #0a1328;box-shadow:0 0 0 1px #f3c566,0 10px 24px rgba(243,197,102,.55)}
 }
 @media (min-width:1000px) and (min-height:600px){#nav .fab i{display:flex;width:46px;height:46px;border-radius:50%;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff3c8,#d39a31)}#app{padding-bottom:32px}.toast{bottom:24px}}
+/* lectura del temario */
+@font-face{font-family:Literata;font-weight:400;font-display:swap;src:url(fonts/literata-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Literata;font-weight:700;font-display:swap;src:url(fonts/literata-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Playfair;font-weight:700;font-display:swap;src:url(fonts/playfair-display-latin-700-normal.woff2) format('woff2')}
+#app[data-v=tema]>.top h1{font:800 12px Manrope,system-ui,sans-serif;letter-spacing:4px;text-transform:uppercase;color:var(--gold);text-align:center;margin-right:44px}
+#app[data-v=tema]>h2{font:700 27px/1.22 Playfair,serif;text-align:center;margin:0 0 4px}
+#app[data-v=tema]>h2::after{content:"";display:block;width:170px;height:1px;margin:14px auto 4px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+#app .seg.tabs{display:flex;padding:5px;gap:5px;border-radius:18px;background:rgba(4,9,22,.75);border:1px solid rgba(243,197,102,.25)}
+#app .seg.tabs button{flex:1;border-radius:14px;min-height:46px}
+.hoja{--tx:#e9eefc;--h:#fff;--ac:#f3c566;--bd:#ffdf94;--rl:rgba(243,197,102,.3);--rfc:#ffe3a0;--rfb:rgba(243,197,102,.13);--rfl:rgba(243,197,102,.45)}
+#app .card.hoja{padding:28px 20px;border-radius:24px;font:400 16.5px/1.8 Literata,Georgia,serif;color:var(--tx);background:linear-gradient(170deg,#132144,#0a1229);border:1px solid rgba(243,197,102,.38)}
+.hoja h2{font:700 21px/1.3 Playfair,serif;color:var(--h);margin:28px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--rl)}
+.hoja>div:first-child>h2:first-child{margin-top:0}
+.hoja h3,.hoja h4{font:800 12px/1.6 Manrope,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--ac);margin:28px 0 10px}
+.hoja ul{list-style:none;padding:0}
+.hoja ul li{position:relative;padding-left:22px;margin:13px 0}
+.hoja ul li::before{content:"";position:absolute;left:3px;top:.74em;width:7px;height:7px;transform:rotate(45deg);background:var(--ac)}
+.hoja b,.hoja strong{color:var(--bd)}
+#app .hoja button.ref{font:800 .76em/1.6 Manrope,system-ui,sans-serif;text-decoration:none;color:var(--rfc);background:var(--rfb);border:1px solid var(--rfl);border-radius:8px;padding:1px 8px;vertical-align:1px}
+.hoja th,.hoja td{border-color:var(--rl)!important}
+.hoja th{color:var(--ac)}
+body[data-lec=a4] .hoja{--tx:#16181d;--h:#0f1d40;--ac:#8a5d0a;--bd:#0f1d40;--rl:#d5d9e4;--rfc:#0b57b0;--rfb:#eaf2ff;--rfl:#b7d0f5}
+body[data-lec=a4] #app .card.hoja{background:#fff;border:0;border-radius:4px;box-shadow:0 24px 50px rgba(0,0,0,.6)}
+body[data-lec=a4] .hoja table{background:#fff;color:#16181d}
+@media (min-width:700px){#app .card.hoja{padding:52px 58px;font-size:17px}#app[data-v=tema]>h2{font-size:32px}}
+/* artículos plegables y ventana */
+details.art summary b{font-family:Playfair,serif;font-size:16.5px}
+.ley p{font-family:Literata,Georgia,serif;line-height:1.75}
+.ap{display:flex;gap:12px}.ap i{flex:none;width:28px;height:28px;margin-top:1px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 12.5px Manrope,system-ui,sans-serif;background:#14234a;color:#ffe09a;box-shadow:0 0 0 2px #d9a23c}.ap>span{flex:1}
+.arth .tit{display:block;font:700 16px/1.4 Playfair,serif;text-transform:none;letter-spacing:0;margin-top:4px}
+.kick{text-transform:uppercase;letter-spacing:2px}
+#artpop .sheet{background:#101b35;border-color:rgba(243,197,102,.5)}
+#artpop header{background:linear-gradient(135deg,#1b2d5c,#0b1530);border-bottom:3px solid #d9a23c;border-radius:22px 22px 0 0;padding:18px 18px 14px}
+#artpop header b{font:700 21px Playfair,serif;color:#ffe09a}
+#artpop header .icon{border-radius:50%;border:1px solid rgba(243,197,102,.5);font-size:17px;width:40px;height:40px}
+#artpop .body{padding:22px 22px;font:400 16.5px/1.75 Literata,Georgia,serif}
+#artpop .arth{text-align:center;margin:0 0 22px;color:#e9eefc}
+#artpop .arth .kick{display:block;font:800 11px Manrope,system-ui,sans-serif;letter-spacing:4px;color:#f3c566}
+#artpop .arth .num{display:block;font:700 48px/1.15 Playfair,serif}
+#artpop .arth::after{content:"";display:block;width:70px;height:2px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#d9a23c,transparent)}
+body[data-lec=a4] #artpop .sheet{background:#fff;color:#16181d}
+body[data-lec=a4] #artpop .arth{color:#14234a}
+body[data-lec=a4] #artpop .arth .kick{color:#8a5d0a}
+body[data-lec=a4] #artpop .body .mut,body[data-lec=a4] #artpop .nota{color:#545c72}
+body[data-lec=a4] #artpop .body button.ref{color:#0b57b0}
+body[data-lec=a4] #artpop .body h4{color:#8a5d0a}
+body[data-lec=a4] #artpop footer{border-color:#d5d9e4}
+#artpop footer .btn{background:#14234a;color:#ffe09a;border:1px solid #d9a23c}
+body[data-lec=a4] #artpop footer .btn:disabled{background:#f1f2f6;color:#8a90a0;border-color:#d5d9e4;opacity:1}
+@media (min-width:1000px) and (min-height:600px){#artpop header{border-radius:22px 0 0 0}}
+/* selector en ajustes */
+.card.lec{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lec button{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.folio{width:100%;height:150px;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;border:2px solid rgba(160,180,230,.3);margin-bottom:6px}
+.folio i{height:6px;flex:none;border-radius:3px;background:#9aa2b5}.folio i:nth-child(1){width:70%}.folio i:nth-child(5){width:60%}.folio i:nth-child(8){width:80%}
+.folio.a4{background:#fff}.folio.app{background:linear-gradient(170deg,#1b2d5c,#0a1229)}.folio.app i{background:#7f93c4}
+.lec button.on .folio{border-color:var(--gold);box-shadow:0 0 22px rgba(243,197,102,.4)}
+.lec button.on b{color:var(--gold)}
+#artpop .body p+.arth{margin-top:34px}
