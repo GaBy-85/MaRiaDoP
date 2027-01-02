@@ -234,3 +234,28 @@ body:has(#app[data-v=acceso])::before{content:"";position:fixed;left:0;right:0;t
 #nubepdf:empty{display:none}
 .barra{height:10px;border-radius:9px;background:#16264c;overflow:hidden}
 .barra i{display:block;height:100%;background:linear-gradient(90deg,#ffe09a,#e0a43a);transition:width .3s}
+/* profesor */
+.profe-card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px 16px;border-radius:22px;border:1px solid var(--gold);background:linear-gradient(135deg,#1c2d5a,#101b38);color:var(--ink);box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 22px rgba(243,197,102,.18);font:inherit}
+.profe-card i,.quien span{display:grid;place-items:center;font-style:normal;border-radius:50%;background:linear-gradient(#ffe5a6,#d99e35);flex:none}
+.profe-card i{width:48px;height:48px;font-size:24px}
+.profe-card>span{display:flex;flex-direction:column}.profe-card>span>span{color:var(--mut);font-size:13px}
+.avatar{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.chat>*{scroll-margin:16px 0 220px}
+.yo{align-self:flex-end;max-width:85%;padding:12px 16px;border-radius:20px 20px 6px 20px;background:linear-gradient(#ffeab3,#e0a43a);color:#1a1405;font-weight:700;overflow-wrap:anywhere}
+.profe{border-color:rgba(243,197,102,.55);overflow-wrap:anywhere}
+.quien{display:flex;align-items:center;gap:10px;margin-bottom:8px}.quien span{width:36px;height:36px}
+.texto-ia b{color:var(--gold)}
+.pensando i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:5px;animation:bota 1s infinite alternate}
+.pensando i:nth-child(2){animation-delay:.2s}.pensando i:nth-child(3){animation-delay:.4s}
+@keyframes bota{to{transform:translateY(-6px);opacity:.4}}
+.pistas{display:flex;flex-wrap:wrap;gap:8px}
+.pistas button{min-height:42px;padding:0 16px;border-radius:22px;border:1px solid rgba(140,170,230,.35);background:transparent;color:var(--ink);font:inherit;font-size:14px}
+.pistas .gem-btn{border-color:#7aa7ff;color:#a9c6ff}
+.pistas button[hidden]{display:none}
+.centro{text-align:center;margin-bottom:70px}
+#duda{position:fixed;z-index:4;left:16px;right:16px;bottom:calc(112px + env(safe-area-inset-bottom));max-width:728px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:7px 7px 7px 18px;border-radius:32px;border:1px solid var(--gold);background:#101b38;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#duda input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;min-height:44px;outline:none;padding:0}
+#duda button{width:46px;height:46px;flex:none;border-radius:50%;border:0;background:linear-gradient(#ffe5a6,#d99e35);color:#1a1405;font-size:22px;font-weight:800}
+#duda button:disabled{opacity:.4}
+@media (min-width:1000px) and (orientation:landscape){#duda{bottom:18px;left:120px}}

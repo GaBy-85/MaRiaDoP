@@ -7,9 +7,9 @@ const leer=()=>{try{return JSON.parse(localStorage.getItem(CLAVE))||{}}catch{ret
 let M=leer(),alta=false,reloj=null,cola=null,otra=false,estado='';
 const anotar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(M))}catch{}};
 
-async function pedir(ruta,metodo='GET',cuerpo){
+async function pedir(ruta,metodo='GET',cuerpo,espera=15000){
   const h={};if(cuerpo)h['Content-Type']='application/json';if(M.token)h.Authorization='Bearer '+M.token;
-  const r=await fetch(API+ruta,{method:metodo,headers:h,body:cuerpo&&JSON.stringify(cuerpo),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(API+ruta,{method:metodo,headers:h,body:cuerpo&&JSON.stringify(cuerpo),signal:AbortSignal.timeout(espera)});
   return {s:r.status,d:await r.json().catch(()=>({}))};
 }
 /* la contraseña se transforma en el aparato y nunca se envía tal cual */
@@ -226,6 +226,7 @@ addEventListener('online',()=>sincronizar());
 setInterval(()=>{if(!document.hidden&&M.token&&J(paquete())!==M.base)sincronizar()},60000);
 
 window.Nube={
+  pedir,
   tocar(){if(!M.token)return;clearTimeout(reloj);reloj=setTimeout(sincronizar,4000)},
   dentro:()=>!!M.token,
   inicio(){if(M.token){sincronizar();temarioAuto()}},
