@@ -48,19 +48,26 @@ function pinta(n){
   if(location.hash!=='#profesor/'+n)return;
   render(true);setTimeout(()=>{const u=[...document.querySelectorAll('.chat>*')].pop();u?.scrollIntoView({block:u.classList.contains('yo')?'end':'start',behavior:'smooth'})},60);
 }
-/* abre el modo IA de Google con la pregunta ya escrita (Gemini no admite recibirla en el enlace) */
+/* abre Claude o ChatGPT con la pregunta ya escrita (y la deja copiada por si llega vacío) */
 const GENERICAS=/^(explícamelo más fácil|ponme un ejemplo práctico|hazme 5 preguntas)/i;
-function gemini(n){
+const FUERA={claude:['Claude','https://claude.ai/new?q=','Cl'],chatgpt:['ChatGPT','https://chatgpt.com/?q=','Gp']};
+function consulta(n){
   const t=topic(n),mias=(chats[n]||[]).filter(m=>m.rol==='yo').map(m=>m.texto);
   let q=borrador.trim();
   if(!q){ /* la última duda de verdad y, si pulsaste "ejemplo" o "más fácil", también eso */
     const duda=[...mias].reverse().find(x=>!GENERICAS.test(x)),ultima=mias[mias.length-1];
     q=[duda,ultima!==duda?ultima:null].filter(Boolean).join('. ');
   }
-  const p=`Oposición de auxiliar administrativo de ayuntamiento (España). Tema: ${t.t}. Responde con normativa vigente citando el artículo: ${q||'¿qué es lo que más cae en el examen?'}`;
-  navigator.clipboard?.writeText(p).catch(()=>{});
-  window.open('https://www.google.com/search?udm=50&hl=es&q='+encodeURIComponent(p),'_blank','noopener');
+  return `Oposición de auxiliar administrativo de ayuntamiento (España). Tema: ${t.t}. Responde con normativa vigente citando el artículo: ${q||'¿qué es lo que más cae en el examen?'}`;
 }
+/* son enlaces de verdad para que el iPad pueda abrir la aplicación; si subes icons/claude.png o chatgpt.png, se ven */
+const fuera=n=>`<div class="mut centro-ia">¿No te convence? Pregunta fuera</div><div class="grid">${Object.entries(FUERA).map(([k,[nombre,url,sigla]])=>`<a class="ia ${k}" data-ia="${k}" data-t="${n}" href="${url+encodeURIComponent(consulta(n))}" target="_blank" rel="noopener"><i>${sigla}<img src="icons/${k}.png" alt="" onerror="this.remove()"></i>${nombre} ↗</a>`).join('')}</div>`;
+document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[data-ia]');if(!a)return;
+  const p=consulta(+a.dataset.t);
+  a.href=FUERA[a.dataset.ia][1]+encodeURIComponent(p);
+  navigator.clipboard?.writeText(p).catch(()=>{});
+});
 
 V.profesor=n=>{
   const t=topic(n)||topic(ultimo)||topic(today().t),c=chats[t.n]||[];ultimo=t.n;
@@ -71,7 +78,8 @@ V.profesor=n=>{
   <div class="chat">${c.length?'':'<div class="card mut">Pregunta lo que no entiendas de este tema. Te lo explico con el resumen y el texto de la ley.</div>'}
   ${c.map(m=>m.rol==='yo'?`<div class="yo">${esc(m.texto)}</div>`:`<div class="card profe" data-t="${t.n}"><div class="quien"><span>${birrete(18)}</span><b>Profesor</b></div><div class="texto-ia">${m.error?`<p>${esc(m.texto)}</p>`:md(m.texto.replace(/^#{1,2}\s/gm,'### ').replace(/^\s*-{3,}\s*$/gm,'').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?![*\w])/g,'$1$2'))}</div></div>`).join('')}
   ${pensando===t.n?'<div class="card profe pensando"><i></i><i></i><i></i> <span class="mut">Pensando…</span></div>':''}</div>
-  <div class="pistas">${[['Más fácil','Explícamelo más fácil'],['Ejemplo','Ponme un ejemplo práctico'],['5 preguntas','Hazme 5 preguntas tipo test sobre esto, con las soluciones al final']].map(([l,q])=>`<button data-act="pista" data-q="${q}" data-t="${t.n}" ${c.length?'':'hidden'}>${l}</button>`).join('')}<button class="gem-btn" data-act="gemini" data-t="${t.n}">✦ Preguntar a Google IA</button></div>
+  <div class="pistas">${[['Más fácil','Explícamelo más fácil'],['Ejemplo','Ponme un ejemplo práctico'],['5 preguntas','Hazme 5 preguntas tipo test sobre esto, con las soluciones al final']].map(([l,q])=>`<button data-act="pista" data-q="${q}" data-t="${t.n}" ${c.length?'':'hidden'}>${l}</button>`).join('')}</div>
+  ${fuera(t.n)}
   <div class="mut centro">La IA puede equivocarse: comprueba el artículo.</div>
   <form id="duda" data-t="${t.n}"><input name="q" maxlength="800" placeholder="Escribe tu duda…" aria-label="Escribe tu duda" autocomplete="off" value="${esc(borrador)}" enterkeyhint="send"><button type="submit" aria-label="Enviar" ${pensando?'disabled':''}>→</button></form>`;
 };
@@ -109,7 +117,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{if(e.target.id==='dudapop')cierra()});
 document.addEventListener('change',e=>{if(e.target.id==='ptema')location.hash='profesor/'+e.target.value});
 window.Profe={flota};
-Object.assign(ACT,{duda:b=>abre(+b.dataset.t),cierraduda:cierra,pista:b=>preguntar(+b.dataset.t,b.dataset.q),gemini:b=>gemini(+b.dataset.t)});
+Object.assign(ACT,{duda:b=>abre(+b.dataset.t),cierraduda:cierra,pista:b=>preguntar(+b.dataset.t,b.dataset.q)});
 document.addEventListener('submit',e=>{if(e.target.id!=='duda')return;const i=e.target.elements.q;i.blur();preguntar(+e.target.dataset.t,i.value)});
 document.addEventListener('input',e=>{if(e.target.closest?.('#duda'))borrador=e.target.value});
 })();
