@@ -76,7 +76,7 @@ function render(keep){
   linkView(v,a);
   document.querySelectorAll('details.art').forEach((d,i)=>{if(open[i])d.open=true});
   const sec={tema:'temario',supuesto:'tests',muni:'tests',quiz:'tests',ajustes:'inicio',datos:'inicio',leyes:'temario',otros:'temario'}[v]||v;
-  $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-go="${k}" class="${k===sec?'on':''}"${k===sec?' aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join('');
+  $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-go="${k}" class="${k===sec?'on':''}${k==='tests'?' fab':''}"${k===sec?' aria-current="page"':''}>${k==='tests'?`<i>${ic('bolt',30,'#1a1405')}</i>`:ic(i)}<span>${l}</span></button>`).join('');
   if(v==='tema')studyFrom=Date.now();
   if(v==='quiz')tick();
   scrollTo(0,keep?y:0);
@@ -103,15 +103,15 @@ V.inicio=()=>{
   const done=[d.study,d.test,d.sup].filter(Boolean).length;
   const hora=new Date().getHours(),saludo=hora<6?'Buenas noches':hora<14?'Buenos días':hora<21?'Buenas tardes':'Buenas noches';
   const stat=(i,col,v,l)=>`<div class="card stat" style="--c:${col}"><span class="chip">${ic(i,20,col)}</span><b>${v}</b><span class="mut">${l}</span></div>`;
-  const quick=(cls,i,t,s,attr)=>`<button class="quick ${cls}" ${attr}>${ic(i,28,'#fff')}<b>${t}</b><span>${s}</span></button>`;
+  const quick=(cls,i,t,s,attr)=>`<button class="quick ${cls}" ${attr}><i class="gem">${ic(i,26,'#fff')}</i><span class="qt"><b>${t}</b><span>${s}</span></span></button>`;
   return `<div class="hero"><div class="top"><div class="brand"><img src="icons/icono-512.png" alt=""><span>MaRiaD<em>oP</em></span></div>
     <button class="icon" data-go="plan" aria-label="Agenda">${ic('cal',23)}</button><button class="icon" data-go="ajustes" aria-label="Ajustes">${ic('gear',23)}</button></div>
     <div class="hello"><span>${saludo}</span><h1>${S.cfg.nombre?esc(S.cfg.nombre):'¡A por tu plaza!'}</h1></div></div>
-  <button class="count" data-go="ajustes">${left===null?`<span class="big">${ic('cal',34,'#1a1405')}</span><span class="grow"><b>Pon la fecha del examen</b><span>Para ver la cuenta atrás</span></span>`:left<0?`<span class="grow"><b>El examen ya pasó</b><span>Pon la siguiente fecha</span></span>`:`<span class="big">${left||'¡Hoy!'}</span><span class="grow"><b>${left===0?'Es el examen':left===1?'día para el examen':'días para el examen'}</b><span>${conv().n} · ${fdate(S.cfg.fecha)}</span></span>`}<span aria-hidden="true">›</span></button>
   ${rest&&!done?'<div class="card rest">Hoy es tu día de descanso. Si te apetece, aquí abajo tienes el plan.</div>':''}
   <div class="card mission"><div class="top"><div class="grow"><span class="sec">Mi misión de hoy</span><b style="font-size:17px">Tema ${t.n} · ${esc(t.t)}</b></div><div class="mini" style="background:conic-gradient(var(--gold) ${done/3*100}%,#22345c 0)"><span>${done}/3</span></div></div>
-    ${[[d.study,'book','#4da3ff','Estudiar el tema',`data-go="tema/${t.n}"`],[d.test,'test','#35d49a',`Test de ${nQ()} preguntas`,`data-act="test" data-t="${t.n}" data-day="1"`],[d.sup,'pen','#b18cff','Un supuesto corto',`data-go="supuesto/${t.n}"`]].map(([ok,i,col,l,attr])=>`<button class="task${ok?' done':''}" ${attr}><span class="chip" style="--c:${col}">${ic(i,20,col)}</span><span class="grow">${l}</span><span class="tick" aria-label="${ok?'hecho':'pendiente'}">${ok?'✓':'›'}</span></button>`).join('')}</div>
+    <div class="tasks">${[[d.study,'book','#4da3ff','Estudiar',`data-go="tema/${t.n}"`],[d.test,'test','#35d49a',`Test ${nQ()}`,`data-act="test" data-t="${t.n}" data-day="1"`],[d.sup,'pen','#b18cff','Supuesto',`data-go="supuesto/${t.n}"`]].map(([ok,i,col,l,attr])=>`<button class="task${ok?' done':''}" ${attr} aria-label="${l}, ${ok?'hecho':'pendiente'}"><span class="chip" style="--c:${col}">${ok?'✓':ic(i,20,col)}</span><span>${l}</span></button>`).join('')}</div></div>
   <div class="grid">${quick('q1','bolt','Test rápido','10 preguntas','data-act="quick"')}${quick('q2','clock','Simulacro',conv().sim+' preguntas','data-act="sim"')}${quick('q3','book','Temario',p.total+' temas','data-go="temario"')}${quick('q4','redo','Mis fallos',failed().length+' por repasar','data-act="fails"')}</div>
+  <button class="count" data-go="ajustes">${left===null?`<span class="big">${ic('cal',34,'#1a1405')}</span><span class="grow"><b>Pon la fecha del examen</b><span>Para ver la cuenta atrás</span></span>`:left<0?`<span class="grow"><b>El examen ya pasó</b><span>Pon la siguiente fecha</span></span>`:`<span class="big">${left||'¡Hoy!'}</span><span class="grow"><b>${left===0?'Es el examen':left===1?'día para el examen':'días para el examen'}</b><span>${conv().n} · ${fdate(S.cfg.fecha)}</span></span>`}<span aria-hidden="true">›</span></button>
   <div class="card row"><div class="ring" style="background:conic-gradient(var(--gr) ${pct}%,#1d2c4f 0)"><span>${pct}%</span></div><div class="grow"><b>Temario completado</b><span class="mut">${p.done} de ${p.total} temas · ${conv().n}</span></div></div>
   <div class="card"><div class="top"><b class="grow">Mi semana</b><span style="color:var(--or);font-weight:800">${streak()} de racha</span></div><div class="week">${week.map(w=>`<span><i class="${w.on?'on':''}${w.hoy?' hoy':''}">${w.on?'✓':w.rest?'–':''}</i>${w.l}</span>`).join('')}</div></div>
   <div class="stats s3">${stat('clock','#ff9f43',sec<3600?Math.round(sec/60)+' min':num(sec/3600)+' h','estudio')}${stat('test','#35d49a',q?Math.round(ok/q*100)+'%':'–','aciertos')}${stat('chart','#4da3ff',sims.length?num(sims.at(-1).nota):'–','nota simulacro')}</div>
