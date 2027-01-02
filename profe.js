@@ -47,11 +47,18 @@ function pinta(n){
   if(location.hash!=='#profesor/'+n)return;
   render(true);setTimeout(()=>{const u=[...document.querySelectorAll('.chat>*')].pop();u?.scrollIntoView({block:u.classList.contains('yo')?'end':'start',behavior:'smooth'})},60);
 }
+/* abre el modo IA de Google con la pregunta ya escrita (Gemini no admite recibirla en el enlace) */
+const GENERICAS=/^(explícamelo más fácil|ponme un ejemplo práctico|hazme 5 preguntas)/i;
 function gemini(n){
-  const t=topic(n),q=borrador.trim()||[...(chats[n]||[])].reverse().find(m=>m.rol==='yo')?.texto;
-  const p=`Preparo la oposición de auxiliar administrativo de un ayuntamiento. Tema: ${t.t}. Explícame con normativa española vigente y citando el artículo: ${q||'los puntos que más caen en el examen'}`;
-  navigator.clipboard?.writeText(p).then(()=>toast('Pregunta copiada: pégala en Gemini'),()=>toast('Escribe tu pregunta en Gemini'));
-  window.open('https://gemini.google.com/app','_blank','noopener');
+  const t=topic(n),mias=(chats[n]||[]).filter(m=>m.rol==='yo').map(m=>m.texto);
+  let q=borrador.trim();
+  if(!q){ /* la última duda de verdad y, si pulsaste "ejemplo" o "más fácil", también eso */
+    const duda=[...mias].reverse().find(x=>!GENERICAS.test(x)),ultima=mias[mias.length-1];
+    q=[duda,ultima!==duda?ultima:null].filter(Boolean).join('. ');
+  }
+  const p=`Oposición de auxiliar administrativo de ayuntamiento (España). Tema: ${t.t}. Responde con normativa vigente citando el artículo: ${q||'¿qué es lo que más cae en el examen?'}`;
+  navigator.clipboard?.writeText(p).catch(()=>{});
+  window.open('https://www.google.com/search?udm=50&hl=es&q='+encodeURIComponent(p),'_blank','noopener');
 }
 
 V.profesor=n=>{
@@ -60,9 +67,9 @@ V.profesor=n=>{
   return `<div class="top"><button class="icon" data-go="tema/${t.n}" aria-label="Volver">←</button><div class="grow"><span class="sec">Profesor IA · tema ${t.n}</span><h1>Tu profesor</h1></div><img class="avatar" src="icons/icono-192.png" alt=""></div>
   <div class="mut">${esc(t.t)}</div>
   <div class="chat">${c.length?'':'<div class="card mut">Pregunta lo que no entiendas de este tema. Te lo explico con el resumen y el texto de la ley.</div>'}
-  ${c.map(m=>m.rol==='yo'?`<div class="yo">${esc(m.texto)}</div>`:`<div class="card profe" data-t="${t.n}"><div class="quien"><span>🎓</span><b>Profesor</b></div><div class="texto-ia">${m.error?`<p>${esc(m.texto)}</p>`:md(m.texto.replace(/^#{1,2}\s/gm,'### '))}</div></div>`).join('')}
+  ${c.map(m=>m.rol==='yo'?`<div class="yo">${esc(m.texto)}</div>`:`<div class="card profe" data-t="${t.n}"><div class="quien"><span>🎓</span><b>Profesor</b></div><div class="texto-ia">${m.error?`<p>${esc(m.texto)}</p>`:md(m.texto.replace(/^#{1,2}\s/gm,'### ').replace(/^\s*-{3,}\s*$/gm,'').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?![*\w])/g,'$1$2'))}</div></div>`).join('')}
   ${pensando===t.n?'<div class="card profe pensando"><i></i><i></i><i></i> <span class="mut">Pensando…</span></div>':''}</div>
-  <div class="pistas">${[['Más fácil','Explícamelo más fácil'],['Ejemplo','Ponme un ejemplo práctico'],['5 preguntas','Hazme 5 preguntas tipo test sobre esto, con las soluciones al final']].map(([l,q])=>`<button data-act="pista" data-q="${q}" data-t="${t.n}" ${c.length?'':'hidden'}>${l}</button>`).join('')}<button class="gem-btn" data-act="gemini" data-t="${t.n}">✦ Preguntar a Gemini</button></div>
+  <div class="pistas">${[['Más fácil','Explícamelo más fácil'],['Ejemplo','Ponme un ejemplo práctico'],['5 preguntas','Hazme 5 preguntas tipo test sobre esto, con las soluciones al final']].map(([l,q])=>`<button data-act="pista" data-q="${q}" data-t="${t.n}" ${c.length?'':'hidden'}>${l}</button>`).join('')}<button class="gem-btn" data-act="gemini" data-t="${t.n}">✦ Preguntar a Google IA</button></div>
   <div class="mut centro">La IA puede equivocarse: comprueba el artículo.</div>
   <form id="duda" data-t="${t.n}"><input name="q" maxlength="800" placeholder="Escribe tu duda…" aria-label="Escribe tu duda" autocomplete="off" value="${esc(borrador)}" enterkeyhint="send"><button type="submit" aria-label="Enviar" ${pensando?'disabled':''}>→</button></form>`;
 };
