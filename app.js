@@ -65,7 +65,9 @@ const head=(t,back,right='')=>`<div class="top">${back?`<button class="icon" dat
 const row=(o)=>`<button class="card row" ${o.attr}>${o.left||''}<span class="grow"><b>${o.t}</b>${o.s?`<span class="mut">${o.s}</span>`:''}${o.extra||''}</span><span class="mut" aria-hidden="true">›</span></button>`;
 function flushStudy(){if(studyFrom){const s=Math.min(3600,(Date.now()-studyFrom)/1000|0);studyFrom=null;if(s>5){logDay().sec+=s;save()}}}
 function render(keep){
-  const [v='inicio',a]=location.hash.slice(1).split('/');
+  let [v='inicio',a]=location.hash.slice(1).split('/');
+  if(window.Nube&&!Nube.dentro()){v='acceso';a=undefined;if(location.hash!=='#acceso')history.replaceState(null,'','#acceso')}
+  else if(v==='acceso'){v='inicio';history.replaceState(null,'','#inicio')}
   flushStudy();clearInterval(timer);
   const y=scrollY;
   const view=V[v]||V.inicio;

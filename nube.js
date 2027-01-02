@@ -65,7 +65,7 @@ function adoptar(p){
 async function unaVez(){
   for(let i=0;i<3;i++){
     const r=await pedir('/progreso');
-    if(r.s===401){delete M.token;anotar();toast('La sesión ha caducado. Vuelve a entrar en Ajustes');return}
+    if(r.s===401){delete M.token;anotar();toast('La sesión ha caducado. Vuelve a entrar');go('acceso');return}
     if(r.s!==200)throw new Error(r.d.error||r.s);
     const {datos,version}=r.d;
     let mio=paquete();const base=M.base?JSON.parse(M.base):null;
@@ -110,14 +110,14 @@ async function entrar(f){
     if(otroDueno){S={...structuredClone(DEF),docs:S.docs,cfg:{...DEF.cfg,letra:S.cfg.letra,lectura:S.cfg.lectura}};await tx('kv','readwrite',s=>s.put(S,'state'))}
     M={usuario,dueno:usuario,token:r.d.token,...(M.dueno===usuario?{version:M.version,base:M.base}:{})};anotar();
     await sincronizar();alta=false;go('inicio');toast('Hola, '+usuario);
-  }catch{aviso('Sin conexión. Inténtalo de nuevo o sigue sin conexión.')}
+  }catch{aviso('Sin conexión. Para entrar por primera vez necesitas internet.')}
   finally{b.disabled=false}
 }
 async function salir(){
-  if(!confirm('El progreso se queda en este aparato. ¿Cerrar la sesión?'))return;
+  if(!confirm('¿Cerrar la sesión? Para volver a entrar necesitarás conexión.'))return;
   await sincronizar();
   try{await pedir('/salir','POST',{})}catch{}
-  M={dueno:M.dueno,version:M.version,base:M.base,omitir:true};anotar();render();
+  M={dueno:M.dueno,version:M.version,base:M.base};anotar();go('acceso');
 }
 
 V.acceso=()=>`<form id="accf" class="acceso" novalidate>
@@ -131,12 +131,10 @@ V.acceso=()=>`<form id="accf" class="acceso" novalidate>
   <div class="mut">Apunta la contraseña: no hay correo para recuperarla.</div>`:''}
   <div id="aviso" role="alert"></div>
   <button class="btn gold" type="submit">${alta?'Crear usuario':'Entrar'}</button>
-  <button class="btn line" type="button" data-act="sinred">Seguir sin conexión</button>
   <button class="enlace" type="button" data-act="modoalta">${alta?'Ya tengo usuario':'Tengo un código de invitación'}</button>
 </form>`;
 
 Object.assign(ACT,{
-  sinred:()=>{M.omitir=true;anotar();go('inicio')},
   modoalta:()=>{alta=!alta;render()},
   sincro:async()=>{await sincronizar();toast(estado||'Progreso guardado')},
   salir
@@ -148,8 +146,9 @@ setInterval(()=>{if(!document.hidden&&M.token&&J(paquete())!==M.base)sincronizar
 
 window.Nube={
   tocar(){if(!M.token)return;clearTimeout(reloj);reloj=setTimeout(sincronizar,4000)},
-  inicio(){if(M.token)sincronizar();else if(!M.omitir&&['','#inicio'].includes(location.hash)){location.hash='acceso'}},
-  olvidar(){if(M.token)pedir('/salir','POST',{}).catch(()=>{});M={omitir:true};anotar()},
-  tarjeta(){return `<div class="sec">Mi cuenta</div><div class="card col">${M.token?`<b>${esc(M.usuario)}</b><span class="mut">${estado||(M.hora?'Guardado '+new Date(M.hora).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Guardando…')}</span><div class="grid"><button class="btn gold" data-act="sincro">Guardar ahora</button><button class="btn line" data-act="salir">Salir</button></div>`:`<span class="mut">Entra para tener tu progreso en todos tus aparatos.</span><button class="btn gold" data-go="acceso">Entrar o crear usuario</button>`}</div>`}
+  dentro:()=>!!M.token,
+  inicio(){sincronizar()},
+  olvidar(){if(M.token)pedir('/salir','POST',{}).catch(()=>{});M={};anotar()},
+  tarjeta(){return `<div class="sec">Mi cuenta</div><div class="card col"><b>${esc(M.usuario)}</b><span class="mut">${estado||(M.hora?'Guardado '+new Date(M.hora).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Guardando…')}</span><div class="grid"><button class="btn gold" data-act="sincro">Guardar ahora</button><button class="btn line" data-act="salir">Salir</button></div></div>`}
 };
 })();
