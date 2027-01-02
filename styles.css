@@ -231,3 +231,6 @@ body:has(#app[data-v=acceso])::before{content:"";position:fixed;left:0;right:0;t
 #aviso{color:#ffb4b4;font-size:13.5px;font-weight:700;text-align:center;min-height:1em}
 .enlace{background:none;border:0;color:var(--mut);font-size:13px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .btn:disabled{opacity:.5}
+#nubepdf:empty{display:none}
+.barra{height:10px;border-radius:9px;background:#16264c;overflow:hidden}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,#ffe09a,#e0a43a);transition:width .3s}

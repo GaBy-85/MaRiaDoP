@@ -280,7 +280,7 @@ V.ajustes=()=>head('Ajustes','inicio')+(window.Nube?.tarjeta()||'')+lectura()+`<
   row({attr:'data-go="datos"',left:ic('doc',26,'#35d49a'),t:'Datos y copias',s:'Importar material, guardar copia, instalar'});
 V.datos=()=>head('Datos y copias','ajustes')+`<div class="sec">Material de estudio</div>`+
   row({attr:'data-act="pack"',left:ic('book',26,'#f3c566'),t:'Importar paquete de PDF',s:S.docs.length?S.docs.length+' documentos guardados':'MaRiaDoP-temario.zip, desde Archivos'})+
-  `<div id="imp" class="mut">Los PDF se guardan solo en este iPhone.</div><div class="sec">Copia de seguridad</div>`+
+  (window.Nube?.temario()||'')+`<div id="imp" class="mut">Los PDF se guardan en este aparato para verlos sin internet.</div><div class="sec">Copia de seguridad</div>`+
   row({attr:'data-act="export"',left:ic('doc',26,'#35d49a'),t:'Guardar copia',s:'Agenda, progreso y respuestas (sin los PDF)'})+
   row({attr:'data-act="restore"',left:ic('redo',26,'#4da3ff'),t:'Recuperar copia',s:'Desde un archivo guardado'})+
   `<div class="sec">En el iPhone</div><div class="card text"><ol><li>Abre la app en Safari.</li><li>Pulsa Compartir.</li><li>Elige «Añadir a pantalla de inicio».</li><li>Ábrela desde el icono e importa el paquete.</li></ol></div>

@@ -1,5 +1,5 @@
 'use strict';
-/* MaRiaDoP · usuario y progreso guardado (Cloudflare). Los PDF nunca salen del aparato. */
+/* MaRiaDoP · usuario, progreso guardado y temario privado (Cloudflare). Los PDF nunca van a GitHub. */
 (()=>{
 const API='https://mariadop-api.ggomser.workers.dev';
 const CLAVE='mariadop-nube';
@@ -109,7 +109,7 @@ async function entrar(f){
     if(!r.d.token){aviso(r.d.error||'No se ha podido entrar');return}
     if(otroDueno){S={...structuredClone(DEF),docs:S.docs,cfg:{...DEF.cfg,letra:S.cfg.letra,lectura:S.cfg.lectura}};await tx('kv','readwrite',s=>s.put(S,'state'))}
     M={usuario,dueno:usuario,token:r.d.token,...(M.dueno===usuario?{version:M.version,base:M.base}:{})};anotar();
-    await sincronizar();alta=false;go('inicio');toast('Hola, '+usuario);
+    await sincronizar();alta=false;go('inicio');toast('Hola, '+usuario);temarioAuto();
   }catch{aviso('Sin conexión. Para entrar por primera vez necesitas internet.')}
   finally{b.disabled=false}
 }
@@ -118,6 +118,86 @@ async function salir(){
   await sincronizar();
   try{await pedir('/salir','POST',{})}catch{}
   M={dueno:M.dueno,version:M.version,base:M.base};anotar();go('acceso');
+}
+
+/* ---------- temario en PDF (almacén privado) ---------- */
+const TROZO=20*1024*1024;
+let nube=null,paso=null,trabajando=false; /* índice remoto (null: sin acceso o sin consultar) */
+const leerPdf=a=>tx('pdf','readonly',s=>s.get(a));
+const cabAuth=t=>({Authorization:'Bearer '+M.token,...(t?{'Content-Type':t}:{})});
+async function trozo(url,opc={}){
+  for(let i=0;;i++){
+    try{const r=await fetch(API+url,{...opc,signal:AbortSignal.timeout(300000)});if(r.ok)return r;throw new Error((await r.json().catch(()=>({}))).error||'Error '+r.status)}
+    catch(e){if(i>=2)throw e;await new Promise(f=>setTimeout(f,2000*(i+1)))}
+  }
+}
+const pinta=()=>{const e=$('#nubepdf');if(e)e.innerHTML=cuerpoTemario()};
+const avanza=(verbo,hecho,total)=>{paso={verbo,pct:total?Math.min(100,Math.round(hecho/total*100)):0};pinta()};
+const misDocs=()=>S.docs.map(d=>d.archivo).sort().join('|');
+const susDocs=()=>(nube?.docs||[]).map(d=>d.archivo).sort().join('|');
+function cuerpoTemario(){
+  if(paso)return `<b>☁️ ${paso.verbo} temario…</b><div class="barra"><i style="width:${paso.pct}%"></i></div><span class="mut">${paso.pct} % · no cierres la app</span>`;
+  if(!nube)return '';
+  const mb=Math.round((nube.docs||[]).reduce((a,d)=>a+d.bytes,0)/1048576);
+  if(nube.docs&&!S.docs.length)return `<b>☁️ Temario en la nube</b><span class="mut">Todavía no está en este aparato.</span><button class="btn gold" data-act="bajar">Descargar (${mb} MB)</button>`;
+  if(S.docs.length&&misDocs()!==susDocs())return `<b>📘 Temario en PDF</b><span class="mut">Está en este aparato. ${nube.docs?'El de la nube es distinto.':'Aún no está en la nube.'}</span><button class="btn gold" data-act="subir">Subir a la nube</button>${nube.docs?`<button class="btn line" data-act="bajar">Descargar el de la nube (${mb} MB)</button>`:''}`;
+  if(S.docs.length)return `<b>✅ Temario guardado</b><span class="mut">En este aparato y en la nube. Funciona sin internet.</span><button class="btn line" data-act="bajar">Volver a descargar</button>`;
+  return `<b>📘 Temario en PDF</b><span class="mut">Importa una vez el paquete y podrás subirlo a la nube.</span>`;
+}
+async function consultar(){
+  nube=null;if(!M.token)return;
+  try{const r=await pedir('/temario');if(r.s===200)nube=r.d}catch{}
+  pinta();
+}
+async function subir(){
+  if(trabajando||!S.docs.length)return;trabajando=true;
+  try{
+    const envio=String(Date.now()),docs=[],blobs=[];
+    for(const d of S.docs){const b=await leerPdf(d.archivo);if(!b)throw new Error('Falta un PDF. Vuelve a importar el paquete');blobs.push(b)}
+    const total=blobs.reduce((a,b)=>a+b.size,0);let hecho=0;avanza('Subiendo',0,total);
+    for(const [i,d] of S.docs.entries()){
+      const b=blobs[i],partes=Math.max(1,Math.ceil(b.size/TROZO));
+      for(let p=0;p<partes;p++){
+        const datos=await b.slice(p*TROZO,(p+1)*TROZO).arrayBuffer();
+        await trozo(`/temario/pdf/${envio}/${i}/${p}`,{method:'PUT',headers:cabAuth('application/octet-stream'),body:datos});
+        hecho+=datos.byteLength;avanza('Subiendo',hecho,total);
+      }
+      docs.push({...d,partes,bytes:b.size});
+    }
+    await trozo('/temario',{method:'PUT',headers:cabAuth('application/json'),body:JSON.stringify({envio,docs})});
+    nube={envio,docs};M.temario=envio;anotar();toast('Temario subido a la nube');
+  }catch(e){console.warn(e);toast('No se ha podido subir: '+e.message)}
+  finally{trabajando=false;paso=null;pinta()}
+}
+/* si se corta, al repetir se saltan los PDF que ya llegaron de ese mismo envío */
+async function bajar(todo){
+  if(trabajando||!nube?.docs)return;trabajando=true;
+  const {envio,docs}=nube;
+  try{
+    navigator.storage?.persist?.();
+    if(todo||M.bajando!==envio){M.bajando=envio;M.listos=[];anotar()}
+    const total=docs.reduce((a,d)=>a+d.bytes,0);let hecho=0;avanza('Descargando',0,total);
+    for(const [i,d] of docs.entries()){
+      const ya=M.listos.includes(i)&&await leerPdf(d.archivo);
+      if(!ya){
+        const partes=[];let n=0;
+        for(let p=0;p<d.partes;p++){const b=await (await trozo(`/temario/pdf/${envio}/${i}/${p}`,{headers:cabAuth()})).arrayBuffer();partes.push(b);n+=b.byteLength;avanza('Descargando',hecho+n,total)}
+        if(n!==d.bytes)throw new Error('Archivo incompleto');
+        await tx('pdf','readwrite',s=>s.put(new Blob(partes,{type:'application/pdf'}),d.archivo));
+        M.listos.push(i);anotar();
+      }
+      hecho+=d.bytes;avanza('Descargando',hecho,total);
+    }
+    S.docs=docs.map(({partes,bytes,...d})=>d);delete M.bajando;delete M.listos;M.temario=envio;anotar();
+    await save();toast('Temario guardado en este aparato');
+    if(!location.hash.startsWith('#quiz')&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))render(true);
+  }catch(e){console.warn(e);toast('Descarga interrumpida. Se puede continuar en Ajustes → Datos y copias')}
+  finally{trabajando=false;paso=null;pinta()}
+}
+/* al entrar: si este aparato no tiene el temario (o quedó a medias), se descarga solo */
+async function temarioAuto(){
+  await consultar();
+  if(nube?.docs&&(!S.docs.length||M.bajando===nube.envio)){toast('Descargando el temario…');await bajar()}
 }
 
 V.acceso=()=>`<form id="accf" class="acceso" novalidate>
@@ -137,7 +217,8 @@ V.acceso=()=>`<form id="accf" class="acceso" novalidate>
 Object.assign(ACT,{
   modoalta:()=>{alta=!alta;render()},
   sincro:async()=>{await sincronizar();toast(estado||'Progreso guardado')},
-  salir
+  salir,subir,
+  bajar:()=>bajar(!M.bajando)
 });
 document.addEventListener('submit',e=>{if(e.target.id==='accf')entrar(new FormData(e.target))});
 document.addEventListener('visibilitychange',()=>sincronizar());
@@ -147,7 +228,8 @@ setInterval(()=>{if(!document.hidden&&M.token&&J(paquete())!==M.base)sincronizar
 window.Nube={
   tocar(){if(!M.token)return;clearTimeout(reloj);reloj=setTimeout(sincronizar,4000)},
   dentro:()=>!!M.token,
-  inicio(){sincronizar()},
+  inicio(){if(M.token){sincronizar();temarioAuto()}},
+  temario(){if(!trabajando)setTimeout(consultar);return `<div class="card col" id="nubepdf">${cuerpoTemario()}</div>`},
   olvidar(){if(M.token)pedir('/salir','POST',{}).catch(()=>{});M={};anotar()},
   tarjeta(){return `<div class="sec">Mi cuenta</div><div class="card col"><b>${esc(M.usuario)}</b><span class="mut">${estado||(M.hora?'Guardado '+new Date(M.hora).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Guardando…')}</span><div class="grid"><button class="btn gold" data-act="sincro">Guardar ahora</button><button class="btn line" data-act="salir">Salir</button></div></div>`}
 };
